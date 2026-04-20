@@ -1,0 +1,2430 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学習セッション - 冒険の記録</title>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Rowdies:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* 🎨 テーマ変数の定義 */
+        :root {
+            --bg-color: #171131;
+            --panel-bg: #2d2654;
+            --primary: #facc15;
+            --accent: #06b6d4;
+            --text-light: #f8fafc;
+            --border-color: #4a3e7c;
+            --input-bg: rgba(0,0,0,0.2);
+            --input-focus: rgba(0,0,0,0.4);
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        body.theme-morning {
+            --bg-color: #f0fdf4;
+            --panel-bg: #ffffff;
+            --primary: #f59e0b;
+            --accent: #3b82f6;
+            --text-light: #1e293b;
+            --border-color: #cbd5e1;
+            --input-bg: #f1f5f9;
+            --input-focus: #e2e8f0;
+        }
+
+        body.theme-cyber {
+            --bg-color: #020617;
+            --panel-bg: #09090b;
+            --primary: #f43f5e;
+            --accent: #0ea5e9;
+            --text-light: #e2e8f0;
+            --border-color: #f43f5e;
+            --input-bg: rgba(244, 63, 94, 0.1);
+            --input-focus: rgba(244, 63, 94, 0.2);
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            box-sizing: border-box;
+            transition: background-color 0.5s ease;
+        }
+
+        body:not(.theme-morning):not(.theme-cyber) {
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(250, 204, 21, 0.05) 0%, transparent 40%),
+                linear-gradient(0deg, var(--bg-color) 0%, #201740 100%);
+        }
+
+        .game-container { 
+            width: 100%; 
+            max-width: 900px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 1.5rem; 
+            animation: fadeIn 0.5s ease-out; 
+        }
+        .main-grid { 
+            display: grid; 
+            grid-template-columns: 1fr; 
+            gap: 1.5rem; 
+        }
+        @media (min-width: 768px) { 
+            .main-grid { grid-template-columns: 1fr 1fr; } 
+            .full-width { grid-column: span 2; } 
+        }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        .panel { 
+            background: var(--panel-bg); 
+            border-radius: 20px; 
+            padding: 1.5rem; 
+            border: 4px solid var(--border-color); 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3); 
+            transition: all 0.3s ease; 
+        }
+        .top-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: -10px; 
+            flex-wrap: wrap; 
+            gap: 1rem; 
+        }
+        .top-header h1 { 
+            margin: 0; 
+            font-size: 1.5rem; 
+            color: var(--primary); 
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.2); 
+        }
+        .header-controls { 
+            display: flex; 
+            align-items: center; 
+            gap: 15px; 
+        }
+
+        .btn-sync {
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+            color: #fff; 
+            border: 2px solid #a78bfa; 
+            padding: 8px 16px; 
+            border-radius: 12px;
+            font-weight: bold; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(139, 92, 246, 0.4); 
+            transition: transform 0.2s;
+        }
+        .btn-sync:hover { transform: scale(1.05); }
+        .btn-sync:active { transform: scale(0.95); }
+
+        .real-time-clock-container { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: flex-end; 
+            font-family: 'Rowdies', cursive; 
+            min-width: 140px; 
+        }
+        .clock-date { 
+            font-size: 0.8rem; 
+            color: var(--text-light); 
+            opacity: 0.9; 
+            margin-bottom: 2px; 
+            letter-spacing: 1px; 
+        }
+        .clock-time {
+            background: rgba(0,0,0,0.6); 
+            color: var(--accent); 
+            padding: 4px 16px; 
+            border-radius: 12px; 
+            border: 2px solid var(--accent);
+            font-size: 1.8rem; 
+            line-height: 1; 
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4), inset 0 0 10px rgba(6, 182, 212, 0.2);
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.6); 
+            letter-spacing: 2px;
+        }
+
+        .theme-selector select { 
+            background: var(--panel-bg); 
+            color: var(--text-light); 
+            border: 2px solid var(--accent); 
+            padding: 6px 10px; 
+            border-radius: 8px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            outline: none; 
+        }
+        .quote-panel { 
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(139, 92, 246, 0.1)); 
+            border-color: var(--accent); 
+            text-align: center; 
+            font-style: italic; 
+            transition: opacity 0.5s ease; 
+            cursor: pointer; 
+            position: relative; 
+        }
+        .quote-panel:hover { box-shadow: 0 0 15px rgba(6, 182, 212, 0.3); }
+        .quote-panel.fade-out { opacity: 0; }
+        .quote-text { font-size: 1.1rem; font-weight: bold; margin-bottom: 5px; }
+        .quote-author { font-size: 0.9rem; color: var(--accent); opacity: 0.8; }
+        
+        .auto-indicator { 
+            position: absolute; 
+            top: 10px; 
+            right: 15px; 
+            font-size: 0.75rem; 
+            opacity: 0.5; 
+            font-weight: bold; 
+            transition: opacity 0.3s; 
+            color: var(--text-light); 
+            cursor: help;
+        }
+        .auto-indicator.off { opacity: 0; }
+
+        .message-box { 
+            background: linear-gradient(135deg, #ff6b6b, #ff4757); 
+            border: 4px solid #fff; 
+            border-radius: 16px; 
+            padding: 1rem; 
+            text-align: center; 
+            font-size: 1.25rem; 
+            font-weight: 800; 
+            color: white; 
+            box-shadow: 0 6px 0 rgba(0,0,0,0.2), 0 10px 15px rgba(0,0,0,0.3); 
+            position: relative; 
+            transform-origin: bottom center; 
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            text-shadow: 1px 1px 0px rgba(0,0,0,0.3); 
+        }
+        .message-box.pop { animation: popBounce 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popBounce { 
+            0% { transform: scale(1); } 
+            50% { transform: scale(1.05) translateY(-5px); } 
+            100% { transform: scale(1); } 
+        }
+
+        .status-panel { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+        
+        .unit-mode-selector { 
+            display: flex; 
+            align-items: center; 
+            background: rgba(0,0,0,0.3); 
+            border-radius: 8px; 
+            border: 1px solid rgba(255,255,255,0.1); 
+            padding: 4px 8px; 
+        }
+        .unit-mode-selector select { 
+            background: transparent; 
+            color: var(--text-light); 
+            border: none; 
+            font-size: 0.85rem; 
+            font-weight: bold; 
+            cursor: pointer; 
+            outline: none; 
+            font-family: 'M PLUS Rounded 1c', sans-serif; 
+        }
+        .unit-mode-selector select option { background: var(--panel-bg); color: var(--text-light); }
+
+        .input-group { display: flex; flex-direction: column; gap: 1rem; flex: 1; }
+        .input-item { 
+            background: var(--input-bg); 
+            padding: 10px 15px; 
+            border-radius: 12px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 5px; 
+            border: 2px solid transparent; 
+            transition: all 0.3s ease; 
+        }
+        .input-item:focus-within { border-color: var(--primary); background: var(--input-focus); }
+        .input-item label { font-size: 0.85rem; opacity: 0.8; font-weight: 700; transition: color 0.3s; }
+        .input-item input { 
+            background: transparent; 
+            border: none; 
+            color: var(--text-light); 
+            font-size: 1.8rem; 
+            font-weight: 800; 
+            outline: none; 
+            width: 100%; 
+            font-family: 'Rowdies', cursive; 
+            transition: color 0.3s; 
+        }
+        .input-item input:focus { color: var(--primary); }
+        
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button {  
+            -webkit-appearance: inner-spin-button !important;
+            display: block !important;
+            opacity: 1 !important;
+            cursor: pointer;
+        }
+
+        @keyframes flashSuccess {
+            0% { background-color: rgba(16, 185, 129, 0.4); box-shadow: inset 0 0 10px rgba(16, 185, 129, 0.5); border-color: var(--success); }
+            100% { background-color: var(--input-bg); box-shadow: none; border-color: transparent; }
+        }
+        .flash-success { animation: flashSuccess 1s ease-out; }
+        
+        @keyframes coinDrop {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.15) rotate(-5deg); filter: brightness(1.5); box-shadow: 0 0 20px var(--primary); }
+            100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+        }
+        .coin-drop-anim { animation: coinDrop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        
+        .percentage-display { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            background: linear-gradient(135deg, var(--accent), #0284c7); 
+            width: 110px; 
+            height: 110px; 
+            border-radius: 50%; 
+            border: 4px solid #fff; 
+            box-shadow: 0 6px 0 rgba(0,0,0,0.2), 0 10px 15px rgba(0,0,0,0.4); 
+            font-family: 'Rowdies', cursive; 
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            flex-shrink: 0; 
+            color: #fff; 
+            position: relative; 
+        }
+        
+        .percentage-display-inner { display: flex; align-items: baseline; justify-content: center; }
+        .percentage-display .num { font-size: 2.5rem; line-height: 1; font-weight: 900; } 
+        .percentage-display .sign { font-size: 1.2rem; opacity: 0.9; margin-left: 2px; font-weight: bold; }
+
+        .today-circle { background: linear-gradient(135deg, #f59e0b, #d97706); z-index: 1; }
+        
+        .today-circle.limit-break-circle {
+            background: linear-gradient(135deg, #ef4444, #991b1b); 
+            border-color: #fca5a5;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.8), inset 0 0 15px rgba(252, 165, 165, 0.5);
+        }
+        .today-circle.limit-break-circle::before {
+            content: ''; position: absolute; border-radius: 50%; z-index: -1; pointer-events: none;
+            top: -6px; left: -6px; right: -6px; bottom: -6px;
+            background: radial-gradient(circle, #f97316 0%, #ef4444 50%, transparent 80%);
+            filter: blur(8px); opacity: 0.7;
+        }
+        .today-circle.limit-break-circle .num {
+            color: #fff; text-shadow: 0 0 10px #facc15, 0 0 20px #ef4444;
+        }
+
+        /* 🌄 パネル分割型：ミッションダッシュボード */
+        .mission-dashboard-panel {
+            padding: 0; background: transparent; border: none; box-shadow: none;
+            display: flex; flex-direction: column; gap: 1.5rem;
+            grid-column: span 1;
+        }
+        @media (min-width: 768px) {
+            .mission-dashboard-panel { flex-direction: row; align-items: stretch; grid-column: span 2; }
+        }
+
+        .time-block {
+            flex: 0 0 220px;
+            background: var(--panel-bg);
+            border: 4px solid var(--border-color); border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            position: relative; z-index: 10;
+            transition: all 0.3s ease;
+        }
+
+        .time-block.is-limit-break {
+            background: linear-gradient(135deg, rgba(69, 10, 10, 0.8), rgba(100, 10, 10, 0.9));
+            border-color: #ef4444;
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.4), inset 0 0 20px rgba(239, 68, 68, 0.2);
+        }
+
+        .mountain-container { 
+            flex: 1; position: relative; height: 260px; overflow: hidden; 
+            border: 4px solid var(--border-color); border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            background: var(--panel-bg);
+            transition: border-color 0.3s ease;
+        }
+        .mountain-container.is-limit-break {
+             border-color: #ef4444;
+        }
+        
+        .sky-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, #1e293b, #0f172a); transition: background 1.5s ease; z-index: 0; }
+        .stars { position: absolute; top: 45px; left: 0; width: 100%; text-align: center; font-size: 1.2rem; opacity: 0; transition: opacity 2s ease; z-index: 0; letter-spacing: 30px; }
+        
+        .sun-moon { 
+            position: absolute; 
+            font-size: 2.5rem; 
+            z-index: 0; 
+            transition: all 1s cubic-bezier(0.34, 1.56, 0.64, 1); 
+            transform: translate(-50%, 50%); 
+            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.5)); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+        }
+        .sun-moon.is-moon { 
+            transform: translate(-50%, 50%) scale(2.5); 
+            filter: drop-shadow(0 0 30px rgba(250, 204, 21, 0.9)); 
+        }
+
+        /* 🔥 時計と限界突破コアのコンテナ設計 */
+        .clock-svg-container { display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; width: 140px; height: 140px; margin-top: 10px;}
+        
+        .mission-clock-svg { width: 140px; height: 140px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.6)); transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); } 
+        .clock-hand { transition: transform 1s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        .time-block.is-limit-break .mission-clock-svg {
+            opacity: 0; transform: scale(1.2); pointer-events: none;
+        }
+
+        /* 🔥 オーバードライブ・コア（限界突破中のポップアップUI） */
+        .limit-break-core {
+            position: absolute; top: 0; left: 0; width: 140px; height: 140px;
+            border-radius: 50%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(circle, rgba(153, 27, 27, 0.95) 0%, rgba(69, 10, 10, 0.9) 80%);
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.6), inset 0 0 15px rgba(250, 204, 21, 0.3);
+            /* 初期状態では完全に見えないように設定 */
+            opacity: 0; visibility: hidden; pointer-events: none; transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 20;
+            transform: scale(0.8); border: 2px solid #ef4444;
+        }
+        .time-block.is-limit-break .limit-break-core {
+            /* 限界突破時に表示させる */
+            opacity: 1; visibility: visible; transform: scale(1);
+            animation: pulseCore 3s infinite alternate ease-in-out;
+        }
+        @keyframes pulseCore {
+            0% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.6), inset 0 0 15px rgba(250, 204, 21, 0.3); }
+            100% { box-shadow: 0 0 30px rgba(239, 68, 68, 1), inset 0 0 25px rgba(250, 204, 21, 0.6); }
+        }
+        .core-title { font-size: 0.85rem; font-weight: 900; color: #fca5a5; letter-spacing: 1px; margin-bottom: 2px; text-shadow: 0 0 5px #ef4444;}
+        .core-value { font-size: 2.2rem; font-family: 'Rowdies', cursive; color: #fde047; text-shadow: 2px 2px 0 rgba(0,0,0,0.5), 0 0 15px rgba(250, 204, 21, 0.6); line-height: 1; }
+        .core-sub { font-size: 0.7rem; color: #bae6fd; font-weight: bold; letter-spacing: 1px; margin-top: 2px;}
+
+        .clock-status-badge { 
+            font-size: 0.75rem; font-weight: 900; padding: 3px 10px; border-radius: 8px; 
+            margin-top: -12px; z-index: 10; font-family: 'M PLUS Rounded 1c', sans-serif;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5); display: none; white-space: nowrap; letter-spacing: 0.5px;
+        }
+        .clock-status-badge.complete { background: var(--success); color: #fff; display: block; animation: popBounce 0.5s; }
+        .time-block.is-limit-break .clock-status-badge { display: none !important; }
+
+        .mountain-time-details { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 10px; position: relative;}
+        .time-label { 
+            font-size: 0.75rem; color: var(--accent); font-family: 'M PLUS Rounded 1c', sans-serif; 
+            font-weight: 900; letter-spacing: 1px; background: rgba(6, 182, 212, 0.2); 
+            padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(6, 182, 212, 0.4); 
+            transition: all 0.3s; cursor: help; display: flex; align-items: center;
+        }
+        
+        .time-current { font-size: 2rem; color: #fde047; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); display: flex; align-items: baseline; gap: 6px; position: relative; transition: all 0.3s; font-family: 'Rowdies', cursive;}
+        .time-goal { font-size: 1rem; color: rgba(255,255,255,0.7); font-family: 'M PLUS Rounded 1c', sans-serif; transition: opacity 0.3s; font-weight: bold;}
+        
+        .time-stamp-overlay {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-10deg) scale(1.5);
+            font-family: 'Rowdies', cursive; font-size: 0.95rem; font-weight: 900; letter-spacing: 1px;
+            padding: 4px 12px; border: 2px solid; border-radius: 6px;
+            opacity: 0; pointer-events: none; white-space: nowrap; z-index: 10;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .time-current.is-cleared .time-stamp-overlay {
+            opacity: 1; transform: translate(-50%, -50%) rotate(-5deg) scale(1);
+            color: var(--success); border-color: var(--success); background: rgba(16, 185, 129, 0.15); backdrop-filter: blur(2px);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.4), inset 0 0 5px rgba(16, 185, 129, 0.2); text-shadow: 1px 1px 0 #000;
+        }
+        .time-current.is-cleared #sun-time, .time-current.is-cleared .time-goal {
+            opacity: 0.3; filter: grayscale(100%);
+        }
+        
+        /* 限界突破時の時刻表示を確実に消す */
+        .time-current.is-limit .time-stamp-overlay {
+            display: none; /* コアに役目を譲るため非表示 */
+        }
+        .time-current.is-limit #sun-time, .time-current.is-limit .time-goal {
+            opacity: 0; visibility: hidden;
+        }
+
+        .overtime-display { 
+            font-size: 0.8rem; color: #fca5a5; font-weight: bold; font-family: 'M PLUS Rounded 1c', sans-serif; 
+            display: none; text-shadow: 0 0 5px rgba(239,68,68,0.5); margin-top: 2px; 
+            background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px; border-left: 2px solid #ef4444;
+        }
+        .overtime-display.active { display: block; animation: fadeIn 0.3s; }
+
+        /* 🔥 今日のメッセージ（上辺の中央にアンカー） */
+        .mountain-message {
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.95); color: var(--primary); padding: 6px 24px;
+            border-radius: 0 0 12px 12px;
+            font-size: 0.85rem; font-weight: bold; z-index: 5;
+            white-space: nowrap; 
+            border-bottom: 2px solid var(--primary); box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            text-align: center; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .mountain-message.pop { transform: translateX(-50%) scale(1.05); }
+        .mountain-message.limit-break {
+            background: linear-gradient(135deg, #dc2626, #9f1239); border-color: #fca5a5;
+            color: #fff; box-shadow: 0 4px 15px rgba(220, 38, 38, 0.6); 
+        }
+
+        .limit-declare-btn {
+            position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+            background: linear-gradient(135deg, #ef4444, #991b1b); color: #fff; padding: 10px 24px; border-radius: 12px;
+            font-size: 1.1rem; font-weight: 900; z-index: 5;
+            border: 2px solid #fca5a5; box-shadow: 0 4px 15px rgba(220, 38, 38, 0.6);
+            white-space: nowrap; opacity: 0; pointer-events: none; transition: all 0.3s;
+            cursor: pointer; font-family: 'M PLUS Rounded 1c', sans-serif;
+        }
+        .limit-declare-btn.show { opacity: 1; pointer-events: auto; animation: pulseDeclare 1.5s infinite; }
+        .limit-declare-btn:hover { transform: translateX(-50%) scale(1.05); }
+        .limit-declare-btn:active { transform: translateX(-50%) scale(0.95); }
+        @keyframes pulseDeclare {
+            0%, 100% { box-shadow: 0 4px 15px rgba(220, 38, 38, 0.6); }
+            50% { box-shadow: 0 4px 30px rgba(239, 68, 68, 1); border-color: #fff; transform: translateX(-50%) scale(1.02); }
+        }
+
+        .mountain-svg { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .climber { 
+            position: absolute; bottom: 0; left: 0; font-size: 2.5rem; z-index: 10; 
+            transition: left 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), bottom 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.5s; 
+            transform: translate(-50%, 0%) scaleX(-1) rotate(0deg); 
+            transform-origin: bottom center; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.4)); 
+        }
+        .climber.is-climbing { transform: translate(-50%, 0%) scaleX(-1) rotate(-20deg); }
+        .climber.is-rocket { transform: translate(-50%, 0%) scaleX(1) rotate(15deg); } 
+        .climber.reached-top { transform: translate(-50%, 0%) scaleX(1) rotate(0deg); }
+        .climber.is-tent { transform: translate(-50%, 0%) scaleX(1) rotate(0deg); }
+        
+        .mountain-signboard {
+            position: absolute; bottom: 35px; right: 20px;
+            background: linear-gradient(135deg, #854d0e, #713f12);
+            border: 2px solid #451a03; border-radius: 6px; padding: 8px 12px;
+            color: #fef3c7; z-index: 5; box-shadow: 4px 4px 0 rgba(0,0,0,0.6);
+            text-align: center; display: flex; flex-direction: column; gap: 2px;
+            transform: rotate(-2deg); transition: transform 0.3s;
+        }
+        .mountain-signboard:hover { transform: rotate(0deg) scale(1.05); }
+        .mountain-signboard::before {
+            content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+            width: 12px; height: 25px; background: linear-gradient(to right, #713f12, #451a03); z-index: -1;
+            border-left: 2px solid #451a03; border-right: 2px solid #451a03;
+        }
+        .sign-title { font-size: 0.65rem; opacity: 0.8; text-transform: uppercase; letter-spacing: 2px; margin-bottom: -2px; }
+        .sign-value { font-size: 1.4rem; font-weight: 900; color: #fde047; text-shadow: 2px 2px 0 rgba(0,0,0,0.5); font-family: 'Rowdies', cursive; line-height: 1.2; }
+        .sign-sub { font-size: 0.75rem; font-weight: bold; margin-top: 4px; border-top: 2px dashed rgba(255,255,255,0.2); padding-top: 4px; color: #bae6fd; }
+        
+        .climber-wrapper { position: absolute; bottom: 20px; left: 5%; width: 90%; height: 80%; z-index: 2; pointer-events: none; }
+        .flag-top { position: absolute; top: 28%; right: 2%; left: auto; font-size: 2.2rem; transform: translateX(0); z-index: 1; animation: flagWave 2s ease-in-out infinite; }
+        
+        /* 🔥 全体のメッセージ（底辺の中央にアンカー） */
+        .overall-message { 
+            position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); 
+            background: rgba(15, 23, 42, 0.95); color: #cbd5e1; padding: 6px 24px; 
+            border-radius: 12px 12px 0 0;
+            font-size: 0.85rem; font-weight: bold; z-index: 5; white-space: nowrap; 
+            border-top: 2px solid var(--success); box-shadow: 0 -4px 10px rgba(0,0,0,0.4); 
+        }
+        
+        @keyframes flagWave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(10deg); } }
+
+        .avatar-achievements-container { display: flex; flex-direction: column; gap: 1rem; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; } 
+        .panel-header h2 { margin: 0; font-size: 1.2rem; color: var(--primary); display: flex; align-items: center;}
+        
+        .help-icon {
+            display: inline-flex; justify-content: center; align-items: center;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: rgba(255,255,255,0.15); color: var(--text-light);
+            font-size: 0.7rem; font-weight: bold; cursor: help;
+            margin-left: 6px; transition: all 0.2s; font-family: sans-serif;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .help-icon:hover { background: var(--primary); color: #000; border-color: var(--primary); transform: scale(1.1); }
+
+        .split-avatar-container { display: flex; gap: 15px; align-items: stretch; width: 100%; }
+        .vs-divider { display: flex; align-items: center; font-family: 'Rowdies', cursive; font-size: 1.5rem; color: var(--primary); text-shadow: 2px 2px 4px rgba(0,0,0,0.5); font-style: italic; }
+        .avatar-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 240px; border-radius: 12px; padding: 35px 15px 15px 15px; position: relative; overflow: hidden; animation: fadeIn 0.5s; }
+        .avatar-area.good-route { background: linear-gradient(to bottom, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.2)); border: 2px solid rgba(16, 185, 129, 0.3); }
+        .avatar-area.bad-route { background: linear-gradient(to bottom, rgba(239, 68, 68, 0.1), rgba(185, 28, 28, 0.2)); border: 2px solid rgba(239, 68, 68, 0.3); }
+        .route-label { position: absolute; top: 10px; left: 12px; font-size: 0.8rem; font-weight: 900; opacity: 1; z-index: 5; text-shadow: 0 0 5px rgba(0,0,0,0.5); }
+        .good-route .route-label { color: #34d399; } .bad-route .route-label { color: #f87171; }
+        
+        /* 🔥 資産バッジ（BOOST追加用） */
+        .value-badge {
+            color: #fff; padding: 4px 12px; border-radius: 12px; font-family: 'Rowdies', cursive; font-size: 1.1rem; box-shadow: 0 2px 4px rgba(0,0,0,0.3); text-shadow: 1px 1px 0 rgba(0,0,0,0.3); z-index: 3; margin-bottom: 5px; margin-top: 10px; transition: all 0.3s; position: relative;
+        }
+        .value-badge.good { background: linear-gradient(135deg, #10b981, #059669); } 
+        .value-badge.bad { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+        .value-badge.boost-active {
+            background: linear-gradient(135deg, #ef4444, #f59e0b);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.6);
+            border: 1px solid #fde047;
+        }
+        
+        /* 🔥 BOOST用のミニバッジ（資産バッジの右上に合体） */
+        .boost-mini-badge {
+            position: absolute; top: -12px; right: -12px;
+            background: #000; color: #fde047; font-size: 0.65rem;
+            padding: 2px 8px; border-radius: 10px; border: 1px solid #fde047;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5); white-space: nowrap;
+            animation: popBounce 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            letter-spacing: 1px; text-shadow: none;
+        }
+        
+        .dynamic-status-wrapper { height: 40px; display: flex; align-items: center; justify-content: center; width: 100%; z-index: 3; margin-bottom: 8px; position: relative; }
+        .level-badge { font-size: 0.75rem; color: #cbd5e1; background: rgba(0,0,0,0.6); padding: 4px 12px; border-radius: 10px; font-family: 'M PLUS Rounded 1c', sans-serif; font-weight: bold; border: 1px solid rgba(255,255,255,0.1); position: absolute; opacity: 0; transition: all 0.5s ease; transform: translateY(10px); white-space: nowrap; }
+        .level-badge.active { opacity: 1; transform: translateY(0); }
+        .level-progress-container { width: 85%; height: 8px; background: rgba(0,0,0,0.3); border-radius: 4px; margin-bottom: 12px; position: relative; z-index: 3; overflow: hidden; }
+        .level-progress-fill { height: 100%; width: 0%; transition: width 0.5s ease-out; } .good-route .level-progress-fill { background: var(--success); } .bad-route .level-progress-fill { background: #ef4444; }
+        
+        /* 🔥 パラレルワールドのジオラマ風UI設計（X/Y軸で空間を分割） */
+        .avatar-visual-stage {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin: 10px 0;
+            flex-shrink: 0;
+        }
+        .avatar-bg {
+            font-size: 4.5rem;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            opacity: 0.9;
+            filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.4));
+            transition: all 0.5s ease;
+        }
+        .avatar-char {
+            font-size: 4rem;
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            z-index: 2;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .avatar-char:hover { transform: scale(1.1) translateY(-5px); }
+
+        /* 🔥 限界突破の覚醒オーラ演出（スタティック・ヒート原則：炎を削除しオーラのみに） */
+        @keyframes awakenStaticHeat {
+            0%, 100% { filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.6)); }
+            50% { filter: drop-shadow(0 0 20px rgba(250, 204, 21, 0.8)); }
+        }
+        .avatar-char.awaken {
+            animation: awakenStaticHeat 3s infinite ease-in-out;
+        }
+
+        .avatar-title { z-index: 2; margin-top: 8px; font-weight: bold; color: var(--primary); background: rgba(0,0,0,0.8); padding: 4px 12px; border-radius: 12px; font-size: 0.85rem; box-shadow: 0 2px 4px rgba(0,0,0,0.3); transition: all 0.3s; white-space: nowrap; }
+        .avatar-title.bad-title { color: #fca5a5; background: rgba(127, 29, 29, 0.9); }
+        .achievements-area { display: flex; gap: 10px; flex-wrap: wrap; background: var(--input-bg); padding: 10px; border-radius: 12px; min-height: 60px; }
+        .badge { background: rgba(0,0,0,0.5); border: 2px solid #475569; width: 44px; height: 44px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.3rem; opacity: 0.3; filter: grayscale(100%); transition: all 0.5s; position: relative; cursor: help; }
+        .badge.unlocked { opacity: 1; filter: grayscale(0%); border-color: var(--primary); background: radial-gradient(circle, rgba(250,204,21,0.2) 0%, transparent 80%); box-shadow: 0 0 10px rgba(250, 204, 21, 0.5); animation: unlockBounce 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .badge::after { content: attr(data-title); position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%); background: #000; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100; }
+        @keyframes unlockBounce { 0% { transform: scale(1); } 50% { transform: scale(1.3) rotate(10deg); } 100% { transform: scale(1) rotate(0deg); } }
+
+        .timer-panel { display: flex; flex-direction: column; gap: 1rem; align-items: center; }
+        .timer-mode { background: rgba(6, 182, 212, 0.2); color: var(--accent); padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; border: 1px solid var(--accent); }
+        
+        .timer-display-container { position: relative; width: 150px; height: 150px; display: flex; justify-content: center; align-items: center; }
+        .timer-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+        .timer-bg { fill: none; stroke: var(--input-bg); stroke-width: 8; } 
+        .timer-progress { fill: none; stroke: var(--primary); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 283; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; } 
+        .timer-progress.interval { stroke: #ec4899; }
+        
+        .timer-time { 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-family: 'Rowdies', cursive; font-size: 2.5rem; color: var(--text-light); text-shadow: 2px 2px 4px rgba(0,0,0,0.5); z-index: 1; 
+        }
+        
+        .timer-controls { display: flex; gap: 10px; width: 100%; justify-content: center; } 
+        .btn-control { border: none; padding: 10px 15px; border-radius: 12px; font-weight: bold; cursor: pointer; color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,0.2); transition: all 0.1s; } .btn-control:active { transform: translateY(4px); box-shadow: 0 0 0 rgba(0,0,0,0); }
+        .btn-play { background: var(--success); } .btn-pause { background: #f59e0b; } .btn-reset { background: #64748b; }
+        
+        .btn-add-today { padding: 4px 10px; font-size: 1.1rem; color: white; transition: all 0.3s; white-space: nowrap; font-family: 'M PLUS Rounded 1c', sans-serif; cursor: pointer; border: none; border-radius: 8px; box-shadow: 0 4px 0 rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; }
+        .btn-add-today:active { transform: translateY(4px); box-shadow: 0 0 0 rgba(0,0,0,0); }
+        .btn-add-today.normal { background: var(--success); }
+        .btn-add-today.hidden { display: none !important; }
+        
+        .btn-add-today.limit-active { 
+            background: linear-gradient(135deg, #991b1b, #7f1d1d); 
+            font-size: 0.85rem; font-weight: 900; 
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5); 
+            border: 1px solid #ef4444;
+        }
+        
+        .btn-finish-today {
+            background: linear-gradient(135deg, #4c1d95, #1e1b4b);
+            color: #fde047; border: 2px solid #a78bfa; padding: 10px 20px; border-radius: 12px;
+            font-weight: 900; font-size: 1rem; cursor: pointer; transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5), 0 0 15px rgba(167, 139, 250, 0.3); 
+            display: flex; align-items: center; gap: 8px; letter-spacing: 1px; white-space: nowrap;
+        }
+        .btn-finish-today:hover { background: linear-gradient(135deg, #5b21b6, #312e81); transform: scale(1.02); box-shadow: 0 6px 15px rgba(0,0,0,0.6), 0 0 20px rgba(167, 139, 250, 0.5); }
+        .btn-finish-today:active { transform: scale(0.95); }
+
+        @keyframes breatheGlow {
+            0%, 100% { box-shadow: 0 4px 10px rgba(0,0,0,0.5), 0 0 15px rgba(167, 139, 250, 0.3); border-color: #a78bfa; }
+            50% { box-shadow: 0 4px 15px rgba(0,0,0,0.6), 0 0 25px rgba(167, 139, 250, 0.8); border-color: #ddd6fe; text-shadow: 0 0 5px #fde047; }
+        }
+        .btn-finish-today.ready-to-finish {
+            animation: breatheGlow 3s infinite ease-in-out;
+        }
+
+        .good-job-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1e1b4b 0%, #020617 100%);
+            z-index: 2000; display: none; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 0.8s ease-in-out; color: #fff; text-align: center;
+        }
+        .good-job-overlay.active { display: flex; opacity: 1; }
+        .good-job-title { font-size: 4rem; font-weight: 900; color: #fde047; text-shadow: 0 0 30px rgba(253, 224, 71, 0.8); margin-bottom: 20px; font-family: 'Rowdies', cursive; }
+        .good-job-msg { font-size: 1.5rem; font-weight: bold; color: #bae6fd; margin-bottom: 40px; line-height: 1.6; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        .good-job-btn { background: #3b82f6; border: 2px solid #60a5fa; padding: 12px 24px; border-radius: 12px; color: #fff; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.5); transition: transform 0.2s; }
+        .good-job-btn:hover { transform: scale(1.05); }
+        .good-job-btn:active { transform: scale(0.95); }
+
+        .custom-dialog-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(5px);
+            display: none; justify-content: center; align-items: center; z-index: 3000; opacity: 0; transition: opacity 0.3s;
+        }
+        .custom-dialog-overlay.active { display: flex; opacity: 1; }
+        .custom-dialog-box {
+            background: var(--panel-bg); width: 90%; max-width: 400px; border-radius: 16px;
+            border: 2px solid var(--accent); padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            text-align: center; display: flex; flex-direction: column; gap: 20px;
+        }
+        .custom-dialog-message { font-size: 1.1rem; font-weight: bold; color: var(--text-light); line-height: 1.5; white-space: pre-wrap; }
+        .custom-dialog-input {
+            background: rgba(0,0,0,0.3); border: 1px solid var(--accent); color: #fff;
+            padding: 10px; border-radius: 8px; font-size: 1.1rem; text-align: center; outline: none; width: 80%; margin: 0 auto;
+        }
+        .custom-dialog-input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(250, 204, 21, 0.3); }
+
+        .custom-dialog-buttons { display: flex; justify-content: center; gap: 15px; }
+        .btn-dialog { padding: 8px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; border: none; font-size: 1rem; transition: transform 0.1s; }
+        .btn-dialog:active { transform: scale(0.95); }
+        .btn-dialog-cancel { background: #64748b; color: #fff; }
+        .btn-dialog-ok { background: var(--success); color: #fff; box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+
+        .progress-split-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; width: 100%; }
+        @media (min-width: 768px) { .progress-split-grid { grid-template-columns: 1fr 1fr; } }
+        .progress-card { background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+
+        .btn-micro { background: transparent; border: 1px dashed rgba(255,255,255,0.4); color: var(--text-light); border-radius: 6px; font-size: 0.7rem; padding: 3px 8px; cursor: pointer; transition: all 0.2s; font-family: 'M PLUS Rounded 1c', sans-serif; font-weight: bold; }
+        .btn-micro:hover { border-color: var(--accent); color: var(--accent); background: rgba(6, 182, 212, 0.1); }
+        .range-input-wrapper { display: none; flex-direction: column; gap: 6px; margin-top: 5px; background: rgba(0,0,0,0.4); padding: 8px; border-radius: 8px; border: 1px solid rgba(6, 182, 212, 0.3); box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); }
+        .range-input-wrapper.active { display: flex; animation: fadeIn 0.2s ease-out; }
+        .range-input-inner { display: flex; gap: 6px; align-items: stretch; }
+        .range-input-wrapper input { flex: 1; min-width: 0; font-size: 1rem !important; margin: 0; padding: 4px 6px !important; border-radius: 6px; background: var(--panel-bg) !important; color: #fff; border: 1px solid rgba(255,255,255,0.2) !important; text-align: center; }
+        .range-helper-text { font-size: 0.65rem; color: #bae6fd; opacity: 0.9; text-align: left; line-height: 1.3; font-family: 'M PLUS Rounded 1c', sans-serif; }
+
+        .preset-selector { display: flex; flex-direction: column; gap: 10px; width: 100%; } 
+        .preset-selector select { width: 100%; background: var(--input-bg); color: var(--text-light); border: 2px solid var(--primary); padding: 8px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .preset-selector select optgroup, .preset-selector select option { background: var(--panel-bg); color: var(--text-light); }
+        .preset-selector-wrapper { display: flex; gap: 8px; align-items: center; width: 100%; } 
+        .btn-delete { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fff; padding: 8px; border-radius: 8px; cursor: pointer; display: none; }
+        
+        .custom-time-form { display: none; flex-direction: column; gap: 10px; background: var(--input-bg); padding: 12px; border-radius: 8px; border: 1px dashed var(--accent); } 
+        .custom-form-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; } 
+        .custom-form-row input { background: var(--panel-bg); border: 1px solid rgba(128,128,128,0.5); color: var(--text-light); padding: 4px 8px; border-radius: 4px; outline: none; } 
+        .btn-custom-save { background: var(--accent); border: none; color: #000; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; align-self: center; }
+        
+        .sound-selector { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; background: var(--input-bg); padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; width:100%; box-sizing: border-box;} 
+        .sound-selector select { background: var(--panel-bg); color: var(--text-light); border: 1px solid var(--accent); padding: 4px; border-radius: 4px; } 
+        .btn-test-sound { background: transparent; border: none; font-size: 1.2rem; cursor: pointer; transition: transform 0.1s; } .btn-test-sound:active { transform: scale(0.9); }
+        input[type=range] { -webkit-appearance: none; background: rgba(0,0,0,0.3); border-radius: 4px; height: 6px; outline: none; flex-grow: 1; margin: 0 10px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); cursor: pointer; box-shadow: 0 0 5px rgba(250, 204, 21, 0.5); }
+        
+        .chart-panel { display: flex; flex-direction: column; gap: 1rem; } 
+        .chart-container { width: 100%; height: 250px; background: var(--input-bg); border-radius: 12px; padding: 10px; box-sizing: border-box; }
+        .reset-btn { background: transparent; border: 1px solid rgba(128,128,128,0.3); color: inherit; padding: 5px 10px; border-radius: 8px; font-size: 0.7rem; cursor: pointer; opacity: 0.7; align-self: flex-end; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(5px);
+            display: none; justify-content: center; align-items: center; z-index: 1000; opacity: 0; transition: opacity 0.3s;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-content {
+            background: var(--panel-bg); width: 90%; max-width: 700px; border-radius: 20px;
+            border: 2px solid var(--accent); padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            display: flex; flex-direction: column; gap: 15px; max-height: 90vh; overflow-y: auto;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+        .modal-header h2 { margin: 0; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+        .btn-close { background: transparent; border: none; color: var(--text-light); font-size: 1.5rem; cursor: pointer; }
+        
+        .sync-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 600px) { .sync-grid { grid-template-columns: 1fr; } }
+        
+        .sync-section { background: var(--input-bg); padding: 15px; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .sync-section h3 { margin: 0; font-size: 1rem; color: var(--accent); }
+        .sync-textarea {
+            width: 100%; height: 120px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2);
+            color: var(--text-light); border-radius: 8px; padding: 10px; font-family: monospace; resize: none; box-sizing: border-box;
+        }
+        
+        .action-btn {
+            background: var(--accent); color: #000; border: none; padding: 8px 12px; border-radius: 8px;
+            font-weight: bold; cursor: pointer; transition: transform 0.1s; display: flex; justify-content: center; align-items: center; gap: 5px;
+        }
+        .action-btn:active { transform: scale(0.95); }
+        .action-btn.export { background: #3b82f6; color: #fff; }
+        .action-btn.validate { background: #f59e0b; color: #000; }
+        .action-btn.apply { background: var(--success); color: #fff; width: 100%; padding: 12px; font-size: 1.1rem; display: none; }
+        .action-btn.rollback { background: transparent; border: 1px solid var(--danger); color: var(--danger); margin-top: 10px; }
+
+        .preview-area {
+            background: rgba(16, 185, 129, 0.1); border: 1px solid var(--success); border-radius: 8px; padding: 10px;
+            font-size: 0.9rem; display: none; flex-direction: column; gap: 5px; margin-top: 10px;
+        }
+        .error-area { color: #fca5a5; font-size: 0.85rem; margin-top: 5px; display: none; }
+
+        .version-display {
+            position: fixed; bottom: 10px; right: 15px; font-family: monospace; font-size: 0.75rem;
+            color: var(--text-light); opacity: 0.4; z-index: 1000; pointer-events: none; text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="top-header">
+            <h1>学習セッションダッシュボード</h1>
+            <div class="header-controls">
+                <button class="btn-sync" id="btn-open-sync" aria-label="LM同期を開く">⭐ LM同期</button>
+                <div class="real-time-clock-container">
+                    <div class="clock-date" id="clock-date">2026/01/01 (祝)</div>
+                    <div class="clock-time" id="clock-time">00:00:00</div>
+                </div>
+                <div class="theme-selector">
+                    <select id="theme-select" aria-label="テーマ選択">
+                        <option value="space">🌌 宇宙 (デフォルト)</option>
+                        <option value="morning">🌅 朝の光</option>
+                        <option value="cyber">🌃 サイバーパンク</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel quote-panel full-width" id="quote-panel" title="クリックで名言を切り替え（ローカルガチャ）">
+            <div class="auto-indicator" id="auto-indicator" title="15秒ごとにランダムで名言が切り替わります">↻ Auto <span class="help-icon">?</span></div>
+            <div class="quote-text" id="quote-text">「準備というのは、言い訳の材料を排除していくこと」</div>
+            <div class="quote-author" id="quote-author">- 読み込み中... -</div>
+        </div>
+
+        <div class="main-grid">
+            <div class="panel status-panel full-width" style="flex-direction: column; align-items: stretch; gap: 1rem;">
+                <div class="panel-header" style="border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+                        <h2 style="font-size: 1.3rem; margin: 0;">🏔️ 総合進捗 ＆ 🎯 今日の目標達成率</h2>
+                        <div class="unit-mode-selector">
+                            <select id="unit-mode-select" aria-label="単位の選択">
+                                <option value="page">📖 単位: ページ</option>
+                                <option value="chapter">📚 単位: 章</option>
+                                <option value="section">🏷️ 単位: 節</option>
+                                <option value="custom">⚙️ カスタム入力...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button id="btn-finish-today" class="btn-finish-today" title="今日の目標とクリア数をリセットして明日に備えます">🌙 本日の学習を完了する</button>
+                </div>
+                
+                <div class="progress-split-grid">
+                    <div class="progress-card">
+                        <div class="input-group">
+                            <div class="input-item"><label id="label-total-units">総単元数</label><input type="number" id="total-units" min="1" placeholder="100"></div>
+                            <div class="input-item"><label id="label-completed-units">累計クリア済</label><input type="number" id="completed-units" min="0" placeholder="0"></div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                            <span style="font-size: 0.95rem; font-weight: 900; color: var(--accent); letter-spacing: 1px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">総進捗率</span>
+                            <div class="percentage-display" id="percentage-circle">
+                                <div class="percentage-display-inner"><span class="num" id="percentage-num">0</span><span class="sign">%</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="progress-card">
+                        <div class="input-group">
+                            <div class="input-item"><label id="label-today-target">今日の目標数</label><input type="number" id="today-total-units" min="1" placeholder="10"></div>
+                            <div class="input-item" style="padding-right: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <label id="label-today-completed">今日クリア</label>
+                                    <button id="btn-toggle-range" class="btn-micro" title="開始〜終了の範囲で差分を自動計算します">🧮 範囲で計算</button>
+                                </div>
+                                
+                                <div id="normal-input-mode" style="display: flex; gap: 8px; align-items: stretch; margin-top: 5px;">
+                                    <input type="number" id="today-completed-units" min="0" placeholder="0" style="flex: 1; min-width: 40px; margin: 0; padding: 0;">
+                                    <button id="btn-add-today" class="btn-add-today normal" title="クリア数を1つ追加">+1</button>
+                                </div>
+                                
+                                <div id="range-input-mode" class="range-input-wrapper">
+                                    <div class="range-helper-text">💡 読んだ範囲を入れると差分を自動加算します。<br><span style="opacity:0.7;">（次回は終了値が自動セットされ、暗算不要になります）</span></div>
+                                    <div class="range-input-inner">
+                                        <input type="number" id="range-start" placeholder="開始" title="開始位置">
+                                        <span style="font-weight: bold; color: var(--text-light); display: flex; align-items: center;">~</span>
+                                        <input type="number" id="range-end" placeholder="終了" title="終了位置">
+                                        <button id="btn-apply-range" class="action-btn" style="padding: 0 10px; font-size: 0.9rem; background: var(--accent); color: #000; border-radius: 6px;">加算</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                            <span style="font-size: 0.95rem; font-weight: 900; color: #f59e0b; letter-spacing: 1px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">今日達成率</span>
+                            <div class="percentage-display today-circle" id="today-percentage-circle">
+                                <div class="percentage-display-inner"><span class="num" id="today-percentage-num">0</span><span class="sign">%</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="message-box full-width" id="dynamic-message">【準備】総監督、本日のタスクを開始してください。</div>
+            
+            <div class="panel mission-dashboard-panel full-width">
+                <div class="time-block" id="mountain-time-display-container">
+                    <div class="time-label" title="今日の目標達成率を、9:00(開始)〜18:00(完了)の「仮想の時間」に変換して表示しています">仮想進行度 <span class="help-icon">?</span></div>
+                    <div class="clock-svg-container">
+                        <svg class="mission-clock-svg" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="45" fill="rgba(0,0,0,0.4)" stroke="rgba(255,255,255,0.1)" stroke-width="2"></circle>
+                            
+                            <!-- 通常時の時計パーツ -->
+                            <g class="normal-clock-parts">
+                                <path d="M 5,50 A 45,45 0 1,1 50,95" fill="none" stroke="rgba(253, 224, 71, 0.25)" stroke-width="6" stroke-linecap="round"></path>
+                                <text x="14" y="42" fill="#fde047" font-size="8" font-family="'M PLUS Rounded 1c', sans-serif" font-weight="bold" text-anchor="middle" opacity="0.8">START</text>
+                                <text x="14" y="55" fill="#fde047" font-size="14" font-family="'Rowdies', cursive" font-weight="bold" text-anchor="middle">9</text>
+                                <text x="50" y="86" fill="#fca5a5" font-size="14" font-family="'Rowdies', cursive" font-weight="bold" text-anchor="middle">18</text>
+                                <text x="50" y="96" fill="#fca5a5" font-size="8" font-family="'M PLUS Rounded 1c', sans-serif" font-weight="bold" text-anchor="middle" opacity="0.8">GOAL</text>
+                                <g stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linecap="round">
+                                    <line x1="50" y1="5" x2="50" y2="10" />
+                                    <line x1="90" y1="50" x2="95" y2="50" />
+                                </g>
+                                <line id="mission-hour-hand" class="clock-hand" x1="50" y1="50" x2="50" y2="25" stroke="#fde047" stroke-width="4" stroke-linecap="round" style="transform-origin: 50px 50px;"></line>
+                                <line id="mission-minute-hand" class="clock-hand" x1="50" y1="50" x2="50" y2="15" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" style="transform-origin: 50px 50px;"></line>
+                                <circle cx="50" cy="50" r="3" fill="#fff"></circle>
+                            </g>
+                        </svg>
+
+                        <!-- 🔥 オーバードライブ・コア（限界突破中のポップアップUI） -->
+                        <div class="limit-break-core" id="limit-break-core">
+                            <div class="core-title">🔥 限界突破中</div>
+                            <div class="core-value" id="core-bonus-value">+0</div>
+                            <div class="core-sub" id="core-bonus-sub">ボーナス!</div>
+                        </div>
+
+                    </div>
+                    <div class="mountain-time-details">
+                        <div class="time-current" id="digital-time-container">
+                            <span id="sun-time">09:00</span>
+                            <span class="time-goal">/ 18:00</span>
+                            <div id="time-stamp" class="time-stamp-overlay"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mountain-container" id="mountain-container">
+                    <div class="sky-bg" id="sky-bg"></div>
+                    <div class="stars" id="stars">✨ ⭐ ✨ ⭐ ✨</div>
+                    <div class="sun-moon" id="sun-moon">
+                        <span id="sun-icon">☀️</span>
+                    </div>
+                    
+                    <!-- 🔥 今日のメッセージ（上辺の中央にアンカー） -->
+                    <div class="mountain-message" id="mountain-message">【今日】黎明。今日の一歩を踏み出そう！</div>
+                    
+                    <button class="limit-declare-btn" id="btn-declare-limit">🔥 限界突破モードに突入する！</button>
+                    
+                    <svg class="mountain-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                        <polygon points="0,100 40,55 100,100" fill="#1e3a8a" opacity="0.6" />
+                        <polygon points="0,100 100,40 100,100" fill="#3b82f6" />
+                        <polygon points="50,70 100,40 100,100" fill="#2563eb" />
+                        <polygon points="100,40 80,48 85,53 95,46 100,55" fill="#ffffff" />
+                    </svg>
+                    <div class="flag-top">🚩</div>
+                    
+                    <div class="mountain-signboard">
+                        <div class="sign-title">現在地</div>
+                        <div class="sign-value" id="sign-current">麓</div>
+                        <div class="sign-sub" id="sign-remain">山頂まで あと 10合</div>
+                    </div>
+
+                    <div class="climber-wrapper">
+                        <div class="climber" id="climber">
+                            <span id="climber-icon">🧍</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 🔥 全体のメッセージ（底辺の中央にアンカー） -->
+                    <div class="overall-message" id="overall-message">長き旅の始まり。まずは一歩を踏み出せ！</div>
+                </div>
+            </div>
+
+            <div class="panel avatar-achievements-container">
+                <div class="panel-header"><h2>⚖️ 選択のパラレルワールド <span class="help-icon" title="学習時間に応じて成長し、サボった時間(初期10万円分の価値)に応じて転落します">?</span></h2></div>
+                <div class="split-avatar-container">
+                    <div class="avatar-area good-route">
+                        <div class="route-label">📈 自己投資 (You)</div><div class="value-badge good" id="value-good">¥0</div>
+                        <div class="dynamic-status-wrapper">
+                            <div class="level-badge active" id="stat-good-lv">成長 Lv.1 / 5</div><div class="level-badge" id="stat-good-today">今日の学習: 0分</div><div class="level-badge" id="stat-good-total">累計学習: 0分</div>
+                        </div>
+                        <div class="level-progress-container"><div class="level-progress-fill" id="fill-good"></div></div>
+                        
+                        <!-- 🔥 パラレルワールドのジオラマ風UI設計（X/Y軸で空間を分割） -->
+                        <div class="avatar-visual-stage">
+                            <div class="avatar-bg" id="bg-good">🏕️</div>
+                            <div class="avatar-char" id="char-good">
+                                <span id="char-good-icon">🥺</span>
+                            </div>
+                        </div>
+                        
+                        <div class="avatar-title" id="title-good">その日暮らし</div>
+                    </div>
+                    <div class="vs-divider">VS</div>
+                    <div class="avatar-area bad-route">
+                        <div class="route-label">📉 浪費 (If...)</div><div class="value-badge bad" id="value-bad">¥100,000</div>
+                        <div class="dynamic-status-wrapper">
+                            <div class="level-badge active" id="stat-bad-lv">転落 Lv.1 / 5</div><div class="level-badge" id="stat-bad-today">今日失った時間: 0分</div><div class="level-badge" id="stat-bad-total">累計浪費時間: 0分</div>
+                        </div>
+                        <div class="level-progress-container"><div class="level-progress-fill" id="fill-bad"></div></div>
+                        
+                        <!-- 🔥 パラレルワールドのジオラマ風UI設計（X/Y軸で空間を分割） -->
+                        <div class="avatar-visual-stage">
+                            <div class="avatar-bg" id="bg-bad">🏰</div>
+                            <div class="avatar-char" id="char-bad">
+                                <span id="char-bad-icon">🤴</span>
+                            </div>
+                        </div>
+                        
+                        <div class="avatar-title bad-title" id="title-bad">傲慢な富豪</div>
+                    </div>
+                </div>
+                <div class="panel-header" style="margin-top: 10px;"><h2>🏆 実績（アチーブメント）</h2></div>
+                <div class="achievements-area" id="achievements-container"></div>
+                <button class="reset-btn" id="reset-btn">データをリセット</button>
+            </div>
+
+            <div class="panel timer-panel">
+                <div class="panel-header" style="width:100%;">
+                    <h2>⏱️ フォーカスタイマー <span class="help-icon" title="25分の集中と5分の休憩を繰り返す「ポモドーロ・テクニック」で、脳の疲労を防ぎ極限の集中を引き出す専用タイマーです">?</span></h2>
+                    <span class="timer-mode" id="timer-mode">集中モード</span>
+                </div>
+                <div class="timer-display-container">
+                    <svg class="timer-svg" viewBox="0 0 100 100">
+                        <circle class="timer-bg" cx="50" cy="50" r="45"></circle>
+                        <circle class="timer-progress" id="timer-progress" cx="50" cy="50" r="45"></circle>
+                    </svg>
+                    <div class="timer-time" id="timer-time">25:00</div>
+                </div>
+                <div class="timer-controls">
+                    <button class="btn-control btn-play" id="timer-play">▶️ 開始</button>
+                    <button class="btn-control btn-pause" id="timer-pause" style="display:none;">⏸️ 停止</button>
+                    <button class="btn-control btn-reset" id="timer-reset" title="選択中のプリセットを最初からセット">🔄 再セット</button>
+                </div>
+                <div class="preset-selector" style="margin-top: 10px;">
+                    <div class="preset-selector-wrapper">
+                        <select id="timer-preset-select" aria-label="タイマープリセット">
+                            <optgroup label="デフォルト">
+                                <option value="pomodoro" selected>🍅 ポモドーロ (25分作業+10秒準備+5分休憩)</option>
+                                <option value="single-25">⏱️ 25分集中</option>
+                                <option value="single-5">☕ 5分休憩</option>
+                            </optgroup>
+                            <optgroup label="マイプリセット" id="my-presets-group"></optgroup>
+                            <option value="create_new">➕ 新しくカスタム作成...</option>
+                        </select>
+                        <button id="btn-delete-preset" class="btn-delete" title="削除">🗑️</button>
+                    </div>
+                </div>
+                <div class="custom-time-form" id="custom-form-area">
+                    <div class="custom-form-row"><label>📝 名前</label><input type="text" id="custom-name"></div>
+                    <div class="custom-form-row"><label>⏱️ 集中</label><div><input type="number" id="custom-work" value="25"> 分</div></div>
+                    <div class="custom-form-row"><label>🔄 準備</label><div><input type="number" id="custom-interval" value="10"> 秒</div></div>
+                    <button class="btn-custom-save" id="btn-custom-save">保存</button>
+                </div>
+                
+                <div class="sound-selector">
+                    <label>🔔 通知音:</label>
+                    <select id="sound-select" aria-label="通知音選択">
+                        <option value="classic">ピピッ</option>
+                        <option value="chime">チャイム</option>
+                        <option value="levelup">レベルUP</option>
+                    </select>
+                    <input type="range" id="sound-volume" min="0" max="100" value="50" title="音量調節" aria-label="音量">
+                    <button class="btn-test-sound" id="btn-test-sound" title="音量テスト">🔊</button>
+                </div>
+            </div>
+
+            <div class="panel chart-panel full-width">
+                <div class="panel-header"><h2>📊 直近7日間の学習時間 と タスク消化数</h2></div>
+                <div class="chart-container"><canvas id="studyChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="good-job-overlay" id="good-job-overlay">
+        <div class="good-job-title">MISSION COMPLETE ⛺🌙</div>
+        <div class="good-job-msg">お疲れ様でした！<br>今日の努力が、明日の伝説を作ります。<br>ゆっくり休んでください。</div>
+        <button class="good-job-btn" id="btn-close-good-job">ダッシュボードへ戻る</button>
+    </div>
+
+    <div class="modal-overlay" id="sync-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⭐ NotebookLM (LM) 同期ポート</h2>
+                <button class="btn-close" id="btn-close-sync">&times;</button>
+            </div>
+            
+            <div class="sync-grid">
+                <div class="sync-section">
+                    <h3>📤 1. 状態の報告 (Export)</h3>
+                    <p style="font-size:0.8rem; margin:0; opacity:0.8;">以下のテキストをコピーし、LMに貼り付けてください。</p>
+                    <textarea class="sync-textarea" id="export-text" readonly aria-label="エクスポート用テキスト"></textarea>
+                    <button class="action-btn export" id="btn-copy-export">📋 プロンプトをコピー</button>
+                </div>
+
+                <div class="sync-section">
+                    <h3>📥 2. 啓示の受信 (Import)</h3>
+                    <p style="font-size:0.8rem; margin:0; opacity:0.8;">LMが出力したJSONコードを貼り付け、検証してください。</p>
+                    <textarea class="sync-textarea" id="import-text" placeholder='{"version": "1.0", ...}' aria-label="インポート用テキスト"></textarea>
+                    <button class="action-btn validate" id="btn-validate">🔍 構文を検証 (Validate)</button>
+                    
+                    <div class="error-area" id="sync-error"></div>
+        
+                    <div class="preview-area" id="sync-preview">
+                        <strong>✨ 適用プレビュー:</strong>
+                        <div id="preview-task"></div>
+                        <div id="preview-quote"></div>
+                        <div id="preview-xp"></div>
+                    </div>
+                    
+                    <button class="action-btn apply" id="btn-apply-sync">✨ 画面に適用する (Apply)</button>
+                </div>
+            </div>
+            <button class="action-btn rollback" id="btn-rollback" style="display:none;">⏪ 直前の状態に復元 (Rollback)</button>
+            <div style="text-align:right; margin-top:10px;">
+                <button class="btn-control" style="background:#475569; font-size:0.7rem; padding:4px 8px;" id="btn-dummy-json">🧪 テスト用ダミーデータ挿入</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="custom-dialog-overlay" id="custom-dialog-overlay">
+        <div class="custom-dialog-box">
+            <div class="custom-dialog-message" id="custom-dialog-message"></div>
+            <input type="text" id="custom-dialog-input" class="custom-dialog-input" placeholder="例：ページ" style="display:none;" maxlength="10" aria-label="ダイアログ入力">
+            <div class="custom-dialog-buttons">
+                <button class="btn-dialog btn-dialog-cancel" id="btn-dialog-cancel">キャンセル</button>
+                <button class="btn-dialog btn-dialog-ok" id="btn-dialog-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="version-display" id="app-version"></div>
+
+    <script>
+        const APP_VERSION = "v4.9.1 - System Clean & Fix Update";
+        
+        // 💾 Storage Keys (完全に定数化)
+        const STORAGE_KEY_TOTAL = 'learning_progress_total_units';
+        const STORAGE_KEY_COMPLETED = 'learning_progress_completed_units';
+        const STORAGE_KEY_TODAY_TARGET = 'learning_progress_today_target';
+        const STORAGE_KEY_TODAY_COMPLETED = 'learning_progress_today_completed';
+        const STORAGE_KEY_LAST_DATE = 'learning_progress_last_date';
+        const STORAGE_KEY_THEME = 'learning_progress_theme';
+        const STORAGE_KEY_ACHIEVEMENTS = 'learning_progress_achievements';
+        const STORAGE_KEY_LOGS = 'learning_progress_study_logs';
+        const STORAGE_KEY_TASK_LOGS = 'learning_progress_task_logs';
+        const STORAGE_KEY_RAM_STATE = 'learning_progress_ram_state'; 
+        const STORAGE_KEY_BACKUP = 'learning_progress_backup'; 
+        const STORAGE_KEY_LIMIT_DECLARED = 'learning_progress_limit_declared';
+        const STORAGE_KEY_UNIT_MODE = 'learning_progress_unit_mode';
+        const STORAGE_KEY_CUSTOM_UNIT = 'learning_progress_custom_unit';
+        const STORAGE_KEY_PRESETS = 'learning_progress_custom_presets'; 
+        
+        const VALUE_PER_MINUTE = 100;
+        const INITIAL_BAD_ASSET = 100000;
+        const LEVEL_THRESHOLDS = [0, 2500, 10000, 50000, 100000];
+
+        // --- Dialog Handling ---
+        const dialogOverlay = document.getElementById('custom-dialog-overlay');
+        const dialogMessage = document.getElementById('custom-dialog-message');
+        const dialogInput = document.getElementById('custom-dialog-input');
+        const dialogBtnOk = document.getElementById('btn-dialog-ok');
+        const dialogBtnCancel = document.getElementById('btn-dialog-cancel');
+        let dialogConfirmCallback = null;
+        let isPromptMode = false;
+
+        function showCustomConfirm(msg, callback) {
+            isPromptMode = false;
+            dialogMessage.innerText = msg;
+            dialogInput.style.display = 'none';
+            dialogBtnCancel.style.display = 'inline-block';
+            dialogConfirmCallback = callback;
+            dialogOverlay.classList.add('active');
+        }
+
+        function showCustomAlert(msg) {
+            isPromptMode = false;
+            dialogMessage.innerText = msg;
+            dialogInput.style.display = 'none';
+            dialogBtnCancel.style.display = 'none';
+            dialogConfirmCallback = null;
+            dialogOverlay.classList.add('active');
+        }
+
+        function showCustomPrompt(msg, defaultValue, callback) {
+            isPromptMode = true;
+            dialogMessage.innerText = msg;
+            dialogInput.style.display = 'block';
+            dialogInput.value = defaultValue;
+            dialogBtnCancel.style.display = 'inline-block';
+            dialogConfirmCallback = callback;
+            dialogOverlay.classList.add('active');
+            setTimeout(() => dialogInput.focus(), 100);
+        }
+
+        dialogBtnOk.addEventListener('click', () => {
+            dialogOverlay.classList.remove('active');
+            if (dialogConfirmCallback) {
+                const cb = dialogConfirmCallback;
+                dialogConfirmCallback = null; 
+                if (isPromptMode) { 
+                    cb(dialogInput.value.trim()); 
+                } else { 
+                    cb(); 
+                }
+            }
+        });
+        
+        dialogBtnCancel.addEventListener('click', () => {
+            dialogOverlay.classList.remove('active');
+            dialogConfirmCallback = null;
+            if(isPromptMode) { 
+                applyUnitMode(localStorage.getItem(STORAGE_KEY_UNIT_MODE) || 'unit'); 
+            }
+        });
+
+        function getLocalDateString(date = new Date()) {
+            const year = date.getFullYear();
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            const day = date.getDate().toString().padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // --- Clock & Theme ---
+        function updateClock() {
+            const now = new Date(); 
+            const year = now.getFullYear(); 
+            const month = (now.getMonth() + 1).toString().padStart(2, '0'); 
+            const day = now.getDate().toString().padStart(2, '0');
+            const weekday = now.toLocaleDateString('ja-JP', { weekday: 'short' }); 
+            const h = now.getHours().toString().padStart(2, '0'); 
+            const m = now.getMinutes().toString().padStart(2, '0'); 
+            const s = now.getSeconds().toString().padStart(2, '0');
+            document.getElementById('clock-date').innerText = `${year}/${month}/${day} (${weekday})`; 
+            document.getElementById('clock-time').innerText = `${h}:${m}:${s}`;
+        }
+        setInterval(updateClock, 1000);
+
+        const themeSelect = document.getElementById('theme-select');
+        function applyTheme(themeName) {
+            document.body.className = ''; 
+            if(themeName !== 'space') document.body.classList.add(`theme-${themeName}`);
+            localStorage.setItem(STORAGE_KEY_THEME, themeName); 
+            if(window.studyChartInstance) updateChartColor();
+        }
+        themeSelect.addEventListener('change', (e) => applyTheme(e.target.value));
+
+        // --- Quotes ---
+        let currentState = JSON.parse(localStorage.getItem(STORAGE_KEY_RAM_STATE)) || {
+            task: "【準備】総監督、本日のタスクを開始してください。",
+            quote: "準備というのは、言い訳の材料を排除していくこと。",
+            author: "イチロー",
+            sessionId: `sess-${Date.now()}`
+        };
+
+        const BUILTIN_QUOTES = [
+            { quote: "準備というのは、言い訳の材料を排除していくこと。", author: "イチロー" },
+            { quote: "小さいことを重ねることが、とんでもないところに行くただひとつの道。", author: "イチロー" },
+            { quote: "成功の反対は失敗ではなく、やらないことだ。", author: "フランクリン・ルーズベルト" },
+            { quote: "行動こそがすべての成功への基本的な鍵である。", author: "パブロ・ピカソ" },
+            { quote: "何かを始めるためには、しゃべるのをやめて行動し始めなければならない。", author: "ウォルト・ディズニー" },
+            { quote: "天才とは、1％のひらめきと99％の努力である。", author: "トーマス・エジソン" },
+            { quote: "明日はなんとかなると思う馬鹿者。今日でさえ遅すぎるのだ。", author: "社会学者 シャルル・クーリー" },
+            { quote: "未来を予測する最良の方法は、それを発明することだ。", author: "アラン・ケイ" },
+            { quote: "あなたがなれる最高のあなたになりなさい。", author: "マザー・テレサ" },
+            { quote: "できると思えばできる、できないと思えばできない。これは、ゆるぎない絶対的な法則である。", author: "パブロ・ピカソ" }
+        ];
+
+        let autoQuoteTimer = null;
+        const autoIndicator = document.getElementById('auto-indicator');
+
+        function startAutoQuote() {
+            if(autoQuoteTimer) clearInterval(autoQuoteTimer);
+            autoIndicator.classList.remove('off');
+            autoQuoteTimer = setInterval(() => {
+                const r = BUILTIN_QUOTES[Math.floor(Math.random() * BUILTIN_QUOTES.length)];
+                currentState.quote = r.quote;
+                currentState.author = r.author;
+                localStorage.setItem(STORAGE_KEY_RAM_STATE, JSON.stringify(currentState));
+                renderCurrentState();
+            }, 15000); 
+        }
+
+        function stopAutoQuote() {
+            if(autoQuoteTimer) clearInterval(autoQuoteTimer);
+            autoIndicator.classList.add('off'); 
+        }
+
+        document.getElementById('quote-panel').addEventListener('click', () => {
+            const r = BUILTIN_QUOTES[Math.floor(Math.random() * BUILTIN_QUOTES.length)];
+            currentState.quote = r.quote;
+            currentState.author = r.author;
+            localStorage.setItem(STORAGE_KEY_RAM_STATE, JSON.stringify(currentState));
+            renderCurrentState();
+            startAutoQuote(); 
+        });
+
+        function renderCurrentState() {
+            const msgBox = document.getElementById('dynamic-message');
+            msgBox.innerText = `【任務】${currentState.task}`;
+            
+            const qt = document.getElementById('quote-text');
+            const qa = document.getElementById('quote-author');
+            const panel = document.querySelector('.quote-panel');
+            panel.classList.add('fade-out');
+            setTimeout(() => {
+                qt.innerText = `「${currentState.quote}」`;
+                qa.innerText = `- ${currentState.author} -`;
+                panel.classList.remove('fade-out');
+            }, 300);
+        }
+
+        // --- LM Sync (NotebookLM) ---
+        const modal = document.getElementById('sync-modal');
+        const btnOpenSync = document.getElementById('btn-open-sync');
+        const btnCloseSync = document.getElementById('btn-close-sync');
+        const exportText = document.getElementById('export-text');
+        const importText = document.getElementById('import-text');
+        const errorArea = document.getElementById('sync-error');
+        const previewArea = document.getElementById('sync-preview');
+        const btnValidate = document.getElementById('btn-validate');
+        const btnApply = document.getElementById('btn-apply-sync');
+        const btnRollback = document.getElementById('btn-rollback');
+        
+        let validatedData = null;
+
+        btnOpenSync.addEventListener('click', () => {
+            const logs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '{}');
+            let totalMins = 0; 
+            for(let key in logs) totalMins += logs[key];
+            
+            const today = getLocalDateString();
+            const todayMins = logs[today] || 0;
+            
+            const asset = totalMins * VALUE_PER_MINUTE;
+            let level = 1;
+            for (let i = 0; i < LEVEL_THRESHOLDS.length - 1; i++) { 
+                if (asset >= LEVEL_THRESHOLDS[i]) level = i + 1; 
+            }
+            if (asset >= LEVEL_THRESHOLDS[LEVEL_THRESHOLDS.length-1]) level = 5;
+
+            const prompt = `あなたはカズマ総監督の専属学習ナビゲーター「LM」です。以下の現在ステータスと学習ロードマップを照合し、次の行動を指示してください。
+
+【現在ステータス】
+・日時: ${new Date().toLocaleString('ja-JP')}
+・セッションID: ${currentState.sessionId}
+・現在の成長Lv: ${level}
+・今日の学習: ${todayMins}分 (累計: ${totalMins}分)
+
+【出力契約 (厳守事項)】
+・必ず以下のJSONフォーマットのみを出力すること。
+・説明文、挨拶、Markdownのコードブロック (\`\`\`json など) は一切含めないこと。
+・"nextTask" には次に行うべき具体的なタスクを簡潔に記載すること。
+・"quote" には今の状況に刺さる名言を記載すること。
+
+{
+  "version": "1.0",
+  "sessionId": "${currentState.sessionId}",
+  "nextTask": "テキスト",
+  "quote": "テキスト",
+  "author": "テキスト",
+  "studyMinutesDelta": 0,
+  "achievementsUnlocked": []
+}`;
+            exportText.value = prompt;
+            importText.value = "";
+            errorArea.style.display = "none";
+            previewArea.style.display = "none";
+            btnApply.style.display = "none";
+            
+            btnRollback.style.display = localStorage.getItem(STORAGE_KEY_BACKUP) ? "block" : "none";
+            modal.classList.add('active');
+        });
+
+        btnCloseSync.addEventListener('click', () => modal.classList.remove('active'));
+
+        document.getElementById('btn-copy-export').addEventListener('click', () => {
+            exportText.select(); 
+            document.execCommand('copy');
+            showCustomAlert("📋 コピーしました。LMに貼り付けてください。");
+        });
+
+        btnValidate.addEventListener('click', () => {
+            errorArea.style.display = "none"; 
+            previewArea.style.display = "none"; 
+            btnApply.style.display = "none";
+            let rawJson = importText.value.trim();
+            if(!rawJson) { 
+                showError("JSONが入力されていません。"); 
+                return; 
+            }
+            
+            rawJson = rawJson.replace(/^```json\n?/g, '').replace(/\n?```$/g, '');
+
+            try {
+                const data = JSON.parse(rawJson);
+                
+                if(data.version !== "1.0") throw new Error("サポートされていないJSONバージョンです。");
+                if(data.sessionId !== currentState.sessionId) throw new Error("セッションIDが不一致です（古い回答の可能性があります）。");
+                if(typeof data.nextTask !== "string") throw new Error("nextTask が文字列ではありません。");
+                if(typeof data.studyMinutesDelta !== "number") throw new Error("studyMinutesDelta が数値ではありません。");
+                
+                validatedData = data;
+                showPreview(data);
+                
+            } catch (e) {
+                showError(`❌ 読み込みエラー: ${e.message}\nLMの出力に余計なテキストが混ざっていないか確認してください。`);
+            }
+        });
+
+        function showError(msg) { 
+            errorArea.innerText = msg; 
+            errorArea.style.display = "block"; 
+        }
+        
+        function showPreview(data) {
+            document.getElementById('preview-task').innerText = `📋 次のタスク: ${data.nextTask}`;
+            document.getElementById('preview-quote').innerText = `💬 名言: 「${data.quote}」- ${data.author}`;
+            document.getElementById('preview-xp').innerText = `⏱️ 時間加算: ${data.studyMinutesDelta}分`;
+            previewArea.style.display = "flex";
+            btnApply.style.display = "flex";
+        }
+
+        btnApply.addEventListener('click', () => {
+            if(!validatedData) return;
+            
+            const backup = {
+                state: currentState,
+                logs: JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '{}'),
+                achievements: JSON.parse(localStorage.getItem(STORAGE_KEY_ACHIEVEMENTS) || '[]')
+            };
+            localStorage.setItem(STORAGE_KEY_BACKUP, JSON.stringify(backup));
+
+            currentState.task = validatedData.nextTask;
+            currentState.quote = validatedData.quote;
+            currentState.author = validatedData.author;
+            currentState.sessionId = `sess-${Date.now()}`;
+            localStorage.setItem(STORAGE_KEY_RAM_STATE, JSON.stringify(currentState));
+
+            if(validatedData.studyMinutesDelta > 0) {
+                logStudyTime(validatedData.studyMinutesDelta);
+            } else {
+                updateAvatar();
+            }
+            renderCurrentState();
+            
+            if(validatedData.achievementsUnlocked && validatedData.achievementsUnlocked.length > 0) {
+                let unlocked = JSON.parse(localStorage.getItem(STORAGE_KEY_ACHIEVEMENTS) || '[]');
+                validatedData.achievementsUnlocked.forEach(id => {
+                    if(!unlocked.includes(id)) unlocked.push(id);
+                });
+                localStorage.setItem(STORAGE_KEY_ACHIEVEMENTS, JSON.stringify(unlocked));
+                renderAchievements();
+                fireConfetti();
+            }
+            
+            modal.classList.remove('active');
+            stopAutoQuote();
+        });
+
+        btnRollback.addEventListener('click', () => {
+            showCustomConfirm("⚠️ 直前の状態に復元します。よろしいですか？", () => {
+                const backupStr = localStorage.getItem(STORAGE_KEY_BACKUP);
+                if(backupStr) {
+                    const backup = JSON.parse(backupStr);
+                    currentState = backup.state;
+                    localStorage.setItem(STORAGE_KEY_RAM_STATE, JSON.stringify(currentState));
+                    localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(backup.logs));
+                    localStorage.setItem(STORAGE_KEY_ACHIEVEMENTS, JSON.stringify(backup.achievements));
+                    
+                    renderCurrentState(); 
+                    updateChartData(); 
+                    updateAvatar(); 
+                    renderAchievements();
+                    showCustomAlert("⏪ 復元しました。");
+                    modal.classList.remove('active');
+                }
+            });
+        });
+
+        document.getElementById('btn-dummy-json').addEventListener('click', () => {
+            importText.value = `{
+  "version": "1.0",
+  "sessionId": "${currentState.sessionId}",
+  "nextTask": "第4章：過去問演習（タイムアタック）",
+  "quote": "未来を予測する最良の方法は、それを発明することだ。",
+  "author": "アラン・ケイ",
+  "studyMinutesDelta": 5,
+  "achievementsUnlocked": ["dummy_award"]
+}`;
+        });
+
+        // --- Achievements ---
+        const achievementsDef = [
+            { id: 'first_step', title: '最初の一歩', icon: '🐣', condition: (p, c, logs) => p > 0 },
+            { id: 'halfway', title: '折り返し地点', icon: '🏃', condition: (p, c, logs) => p >= 50 },
+            { id: 'completed', title: '完全制覇', icon: '👑', condition: (p, c, logs) => p === 100 },
+            { id: 'first_pomodoro', title: '初ポモドーロ', icon: '🍅', condition: (p, c, logs) => Object.keys(logs).length > 0 },
+            { id: 'dummy_award', title: 'LMからの賜り物', icon: '⭐', condition: () => false }
+        ];
+        
+        let unlockedAchievements = JSON.parse(localStorage.getItem(STORAGE_KEY_ACHIEVEMENTS) || '[]');
+        
+        function renderAchievements() {
+            const container = document.getElementById('achievements-container');
+            container.innerHTML = '';
+            achievementsDef.forEach(ach => {
+                const badge = document.createElement('div');
+                const isUnlocked = unlockedAchievements.includes(ach.id);
+                badge.className = `badge ${isUnlocked ? 'unlocked' : ''}`;
+                badge.innerText = ach.icon; 
+                badge.setAttribute('data-title', ach.title);
+                container.appendChild(badge);
+            });
+            unlockedAchievements.forEach(id => {
+                if(!achievementsDef.find(a => a.id === id)) {
+                    const badge = document.createElement('div'); 
+                    badge.className = 'badge unlocked';
+                    badge.innerText = '🎖️'; 
+                    badge.setAttribute('data-title', `特別実績: ${id}`);
+                    container.appendChild(badge);
+                }
+            });
+        }
+
+        function checkAchievements(percent, completedUnits, studyLogs) {
+            let newlyUnlocked = false;
+            achievementsDef.forEach(ach => {
+                if (!unlockedAchievements.includes(ach.id)) {
+                    if (ach.condition(percent, completedUnits, studyLogs)) { 
+                        unlockedAchievements.push(ach.id); 
+                        newlyUnlocked = true; 
+                    }
+                }
+            });
+            if (newlyUnlocked) { 
+                localStorage.setItem(STORAGE_KEY_ACHIEVEMENTS, JSON.stringify(unlockedAchievements)); 
+                renderAchievements(); 
+            }
+        }
+
+        let currentStatusIndex = 0;
+        function rotateStatus() {
+            const keys = ['lv', 'today', 'total']; 
+            const nextIndex = (currentStatusIndex + 1) % 3;
+            document.querySelectorAll('.level-badge').forEach(el => el.classList.remove('active'));
+            const type = keys[nextIndex];
+            document.getElementById(`stat-good-${type}`).classList.add('active'); 
+            document.getElementById(`stat-bad-${type}`).classList.add('active');
+            currentStatusIndex = nextIndex;
+        }
+        setInterval(rotateStatus, 10000);
+
+        function calculateLevelProgress(asset) {
+            for (let i = 0; i < LEVEL_THRESHOLDS.length - 1; i++) {
+                if (asset >= LEVEL_THRESHOLDS[i] && asset < LEVEL_THRESHOLDS[i+1]) {
+                    const progress = ((asset - LEVEL_THRESHOLDS[i]) / (LEVEL_THRESHOLDS[i+1] - LEVEL_THRESHOLDS[i])) * 100;
+                    return { level: i + 1, progress: progress };
+                }
+            }
+            return { level: 5, progress: 100 };
+        }
+
+        function updateAvatar() {
+            const logs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '{}');
+            let totalMins = 0; 
+            for(let key in logs) totalMins += logs[key];
+            
+            const today = getLocalDateString(); 
+            const todayMins = logs[today] || 0;
+            
+            const isLimitDeclared = localStorage.getItem(STORAGE_KEY_LIMIT_DECLARED) === 'true';
+            const goodAsset = totalMins * VALUE_PER_MINUTE;
+            const valGoodEl = document.getElementById('value-good');
+            
+            if (valGoodEl) {
+                if (isLimitDeclared) {
+                    valGoodEl.innerHTML = `¥${goodAsset.toLocaleString()} <span class="boost-mini-badge">BOOST x2.0</span>`;
+                    valGoodEl.classList.add('boost-active');
+                } else {
+                    valGoodEl.innerText = `¥${goodAsset.toLocaleString()}`;
+                    valGoodEl.classList.remove('boost-active');
+                }
+            }
+            
+            const gState = calculateLevelProgress(goodAsset);
+            const lvGoodEl = document.getElementById('stat-good-lv');
+            if (lvGoodEl) lvGoodEl.innerText = `成長 Lv.${gState.level} / 5`; 
+            
+            const tdGoodEl = document.getElementById('stat-good-today');
+            if (tdGoodEl) tdGoodEl.innerText = `今日の学習: ${todayMins}分`; 
+            
+            const ttGoodEl = document.getElementById('stat-good-total');
+            if (ttGoodEl) ttGoodEl.innerText = `累計学習: ${totalMins}分`;
+            
+            let gBg = "🏕️", gCh = "🥺", gTitle = "その日暮らし";
+            if(gState.level === 5) { gBg = "🏰"; gCh = "🤴"; gTitle = "学習大富豪"; } 
+            else if(gState.level === 4) { gBg = "🏛️"; gCh = "🤑"; gTitle = "成功者"; } 
+            else if(gState.level === 3) { gBg = "🏠"; gCh = "😎"; gTitle = "中流階級"; } 
+            else if(gState.level === 2) { gBg = "🛖"; gCh = "😐"; gTitle = "駆け出し"; }
+
+            let badAsset = INITIAL_BAD_ASSET - goodAsset; 
+            if (badAsset < 0) badAsset = 0;
+            const valBadEl = document.getElementById('value-bad');
+            if (valBadEl) valBadEl.innerText = `¥${badAsset.toLocaleString()}`;
+            
+            let bLevel = 1, bProg = 0;
+            if(badAsset <= 0) { bLevel = 5; bProg = 100; } 
+            else if(badAsset <= 20000) { bLevel = 4; bProg = ((20000 - badAsset) / 20000) * 100; } 
+            else if(badAsset <= 50000) { bLevel = 3; bProg = ((50000 - badAsset) / 30000) * 100; } 
+            else if(badAsset <= 80000) { bLevel = 2; bProg = ((80000 - badAsset) / 30000) * 100; } 
+            else { bLevel = 1; bProg = ((100000 - badAsset) / 20000) * 100; }
+            
+            const lvBadEl = document.getElementById('stat-bad-lv');
+            if (lvBadEl) lvBadEl.innerText = `転落 Lv.${bLevel} / 5`; 
+            
+            const tdBadEl = document.getElementById('stat-bad-today');
+            if (tdBadEl) tdBadEl.innerText = `今日失った時間: ${todayMins}分`; 
+            
+            const ttBadEl = document.getElementById('stat-bad-total');
+            if (ttBadEl) ttBadEl.innerText = `累計浪費時間: ${totalMins}分`;
+            
+            let bBg = "🏰", bCh = "🤴", bTitle = "傲慢な富豪";
+            if(bLevel === 5) { bBg = "🗑️"; bCh = "💀"; bTitle = "破滅"; } 
+            else if(bLevel === 4) { bBg = "🏚️"; bCh = "😭"; bTitle = "借金まみれ"; } 
+            else if(bLevel === 3) { bBg = "🎰"; bCh = "😨"; bTitle = "ギャンブル狂"; } 
+            else if(bLevel === 2) { bBg = "🥂"; bCh = "🥴"; bTitle = "散財中"; }
+
+            updateSingleAvatar('good', gBg, gCh, gTitle, gState.progress); 
+            updateSingleAvatar('bad', bBg, bCh, bTitle, bProg);
+            
+            const charGood = document.getElementById('char-good');
+            if (charGood) {
+                if (isLimitDeclared) {
+                    charGood.classList.add('awaken');
+                } else {
+                    charGood.classList.remove('awaken');
+                }
+            }
+        }
+
+        function updateSingleAvatar(side, bg, ch, title, progPercent) {
+            const bgEl = document.getElementById(`bg-${side}`);
+            const chEl = document.getElementById(`char-${side}-icon`);
+            const titleEl = document.getElementById(`title-${side}`);
+            const fillEl = document.getElementById(`fill-${side}`);
+            
+            if (fillEl) fillEl.style.width = `${progPercent}%`;
+            if (bgEl && bgEl.innerText !== bg) bgEl.innerText = bg;
+            
+            if (chEl && chEl.innerText !== ch) {
+                const parentChar = chEl.closest('.avatar-char');
+                if (parentChar) {
+                    parentChar.style.transform = 'scale(0)';
+                    setTimeout(() => {
+                        chEl.innerText = ch;
+                        if (titleEl) titleEl.innerText = title;
+                        parentChar.style.transform = 'scale(1)';
+                    }, 300);
+                } else {
+                    chEl.innerText = ch;
+                }
+            } else if (titleEl) {
+                titleEl.innerText = title;
+            }
+        }
+
+        // --- Chart & Study Logs ---
+        let studyLogs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '{}');
+        let taskLogs = JSON.parse(localStorage.getItem(STORAGE_KEY_TASK_LOGS) || '{}');
+        window.studyChartInstance = null;
+        
+        function getPast7Days() { 
+            const dates = []; 
+            for(let i=6; i>=0; i--) { 
+                const d = new Date(); 
+                d.setDate(d.getDate() - i); 
+                dates.push(getLocalDateString(d)); 
+            } 
+            return dates; 
+        }
+        
+        function logStudyTime(minutes) {
+            if(minutes <= 0) return;
+            const today = getLocalDateString(); 
+            studyLogs[today] = (studyLogs[today] || 0) + minutes;
+            localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(studyLogs)); 
+            updateChartData(); 
+            updateAvatar(); 
+            
+            const total = parseInt(document.getElementById('total-units').value) || 0;
+            const comp = parseInt(document.getElementById('completed-units').value) || 0;
+            const pct = total > 0 ? Math.floor((comp / total) * 100) : 0;
+            checkAchievements(pct, comp, studyLogs);
+        }
+        
+        function initChart() {
+            const chartCanvas = document.getElementById('studyChart');
+            if (!chartCanvas) return;
+            const ctx = chartCanvas.getContext('2d'); 
+            Chart.defaults.color = '#94a3b8'; 
+            Chart.defaults.font.family = "'M PLUS Rounded 1c', sans-serif";
+            
+            window.studyChartInstance = new Chart(ctx, { 
+                type: 'bar', 
+                data: { 
+                    labels: [], 
+                    datasets: [
+                        { 
+                            type: 'bar',
+                            label: '学習時間 (分)', 
+                            data: [], 
+                            backgroundColor: '#06b6d4', 
+                            borderRadius: 6,
+                            yAxisID: 'y'
+                        },
+                        {
+                            type: 'line',
+                            label: 'タスク消化数',
+                            data: [],
+                            borderColor: '#facc15',
+                            backgroundColor: '#facc15',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            pointBackgroundColor: '#1e293b',
+                            pointBorderColor: '#facc15',
+                            pointBorderWidth: 2,
+                            pointRadius: 4,
+                            yAxisID: 'y1'
+                        }
+                    ] 
+                }, 
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    scales: { 
+                        y: { 
+                            type: 'linear', position: 'left', beginAtZero: true, 
+                            title: { display: false },
+                            grid: { color: 'rgba(255,255,255,0.1)' } 
+                        }, 
+                        y1: { 
+                            type: 'linear', position: 'right', beginAtZero: true, 
+                            title: { display: false },
+                            grid: { drawOnChartArea: false },
+                            ticks: { precision: 0 }
+                        },
+                        x: { grid: { display: false } } 
+                    }, 
+                    plugins: { 
+                        legend: { 
+                            display: true, position: 'top', align: 'end', 
+                            labels: { boxWidth: 12, font: { size: 11 } } 
+                        } 
+                    } 
+                } 
+            });
+            updateChartColor(); 
+            updateChartData();
+        }
+        
+        function updateChartData() { 
+            if (!window.studyChartInstance) return;
+            const days = getPast7Days(); 
+            const timeData = days.map(d => studyLogs[d] || 0); 
+            const taskData = days.map(d => taskLogs[d] || 0); 
+            const labels = days.map(d => { const p = d.split('-'); return `${parseInt(p[1])}/${parseInt(p[2])}`; }); 
+            
+            window.studyChartInstance.data.labels = labels; 
+            window.studyChartInstance.data.datasets[0].data = timeData; 
+            window.studyChartInstance.data.datasets[1].data = taskData; 
+            window.studyChartInstance.update(); 
+        }
+        
+        function updateChartColor() { 
+            if (!window.studyChartInstance) return;
+            const isLight = document.body.classList.contains('theme-morning'); 
+            const gridColor = isLight ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.1)';
+            const tickColor = isLight ? '#475569' : '#94a3b8';
+            
+            window.studyChartInstance.options.scales.y.grid.color = gridColor; 
+            window.studyChartInstance.options.scales.x.ticks.color = tickColor; 
+            window.studyChartInstance.options.scales.y.ticks.color = tickColor; 
+            window.studyChartInstance.options.scales.y1.ticks.color = tickColor; 
+            
+            window.studyChartInstance.data.datasets[0].backgroundColor = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#06b6d4'; 
+            window.studyChartInstance.data.datasets[1].pointBackgroundColor = isLight ? '#ffffff' : '#1e293b';
+            
+            window.studyChartInstance.update(); 
+        }
+
+        // --- UI Updates & Progress Handling ---
+        const totalInput = document.getElementById('total-units'), completedInput = document.getElementById('completed-units');
+        const todayTargetInput = document.getElementById('today-total-units'), todayCompletedInput = document.getElementById('today-completed-units');
+        
+        const btnAddToday = document.getElementById('btn-add-today');
+        const btnDeclareLimit = document.getElementById('btn-declare-limit'); 
+        const btnFinishToday = document.getElementById('btn-finish-today');
+        
+        const btnToggleRange = document.getElementById('normal-input-mode') ? document.getElementById('btn-toggle-range') : null;
+        const normalInputMode = document.getElementById('normal-input-mode');
+        const rangeInputMode = document.getElementById('range-input-mode');
+        const btnApplyRange = document.getElementById('btn-apply-range');
+        const rangeStartInput = document.getElementById('range-start');
+        const rangeEndInput = document.getElementById('range-end');
+        let isRangeMode = false;
+        
+        const unitLabels = {
+            page: { t: "総ページ数", c: "読んだページ", tt: "今日の目標ページ", tc: "今日読んだ", u: "P", name: "ページ" },
+            chapter: { t: "総章数", c: "クリアした章", tt: "今日の目標章数", tc: "今日クリア", u: "章", name: "章" },
+            section: { t: "総節数", c: "累計クリア済", tt: "今日の目標節数", tc: "今日クリア", u: "節", name: "節" }
+        };
+
+        function applyUnitMode(modeName) {
+            let labels;
+            let shortUnit = "";
+            if (modeName === 'custom') {
+                const customName = localStorage.getItem(STORAGE_KEY_CUSTOM_UNIT) || "タスク";
+                labels = { t: `総${customName}数`, c: `累計${customName}`, tt: `今日の目標${customName}`, tc: `今日クリアした${customName}` };
+                shortUnit = customName.substring(0, 2);
+            } else {
+                labels = unitLabels[modeName] || unitLabels['page'];
+                shortUnit = labels.u;
+            }
+            
+            document.getElementById('label-total-units').innerText = labels.t;
+            document.getElementById('label-completed-units').innerText = labels.c;
+            document.getElementById('label-today-target').innerText = labels.tt;
+            document.getElementById('label-today-completed').innerText = labels.tc;
+            
+            document.getElementById('range-start').placeholder = `開始(${shortUnit})`;
+            document.getElementById('range-end').placeholder = `終了(${shortUnit})`;
+            
+            document.getElementById('unit-mode-select').value = modeName;
+            localStorage.setItem(STORAGE_KEY_UNIT_MODE, modeName);
+        }
+
+        document.getElementById('unit-mode-select').addEventListener('change', (e) => {
+            const mode = e.target.value;
+            if (mode === 'custom') {
+                const currentCustom = localStorage.getItem(STORAGE_KEY_CUSTOM_UNIT) || "";
+                showCustomPrompt("⚙️ 好きな単位（ページ、問、セクション等）を入力してください", currentCustom, (val) => {
+                    if (val) {
+                        localStorage.setItem(STORAGE_KEY_CUSTOM_UNIT, val);
+                        applyUnitMode('custom');
+                    } else {
+                        applyUnitMode(localStorage.getItem(STORAGE_KEY_UNIT_MODE) || 'unit');
+                    }
+                });
+            } else {
+                applyUnitMode(mode);
+            }
+        });
+
+        function updateUI() {
+            let total = parseInt(totalInput.value) || 0; 
+            let completed = parseInt(completedInput.value) || 0; 
+            let todayTarget = parseInt(todayTargetInput.value) || 0; 
+            let todayCompleted = parseInt(todayCompletedInput.value) || 0;
+            
+            if (completed > total && total > 0) completed = total;
+            localStorage.setItem(STORAGE_KEY_TOTAL, total); 
+            localStorage.setItem(STORAGE_KEY_COMPLETED, completed);
+            
+            let percent = total > 0 ? Math.floor((completed / total) * 100) : 0; 
+            const pctNum = document.getElementById('percentage-num');
+            if (pctNum) pctNum.innerText = percent;
+            
+            localStorage.setItem(STORAGE_KEY_TODAY_TARGET, todayTarget); 
+            localStorage.setItem(STORAGE_KEY_TODAY_COMPLETED, todayCompleted);
+            
+            const today = getLocalDateString();
+            localStorage.setItem(STORAGE_KEY_LAST_DATE, today); 
+            taskLogs[today] = todayCompleted;
+            localStorage.setItem(STORAGE_KEY_TASK_LOGS, JSON.stringify(taskLogs));
+            if(window.studyChartInstance) updateChartData();
+
+            let todayPercent = todayTarget > 0 ? Math.floor((todayCompleted / todayTarget) * 100) : 0; 
+            const todayPctNum = document.getElementById('today-percentage-num');
+            if (todayPctNum) todayPctNum.innerText = todayPercent;
+            
+            const isLimitDeclared = localStorage.getItem(STORAGE_KEY_LIMIT_DECLARED) === 'true';
+            const todayCircle = document.getElementById('today-percentage-circle');
+            if (todayCircle) {
+                if (todayPercent >= 100 && isLimitDeclared) todayCircle.classList.add('limit-break-circle');
+                else todayCircle.classList.remove('limit-break-circle');
+            }
+
+            const climber = document.getElementById('climber'); 
+            if (climber) {
+                climber.style.left = `${percent}%`; 
+                climber.style.bottom = `${(percent / 100) * 60}%`;
+            }
+            
+            let currentGoumeStr = percent === 0 ? "麓" : percent === 100 ? "山頂!" : `${Math.floor(percent / 10) || 1} 合目`;
+            let remainGoumeStr = percent === 100 ? "登頂達成！👑" : `山頂まで あと ${10 - (Math.floor(percent / 10) || 0)}合`;
+            
+            const signCur = document.getElementById('sign-current');
+            const signRem = document.getElementById('sign-remain');
+            if (signCur) signCur.innerText = currentGoumeStr;
+            if (signRem) signRem.innerText = remainGoumeStr;
+
+            let visualTodayPercent = todayPercent > 100 ? 100 : todayPercent;
+            const sunMoon = document.getElementById('sun-moon');
+            const sunIcon = document.getElementById('sun-icon');
+            const sunTime = document.getElementById('sun-time');
+            const clockBadge = document.getElementById('clock-status-badge');
+            
+            const timeDisplayContainer = document.getElementById('mountain-time-display-container');
+            const digitalTimeContainer = document.getElementById('digital-time-container');
+            const timeStamp = document.getElementById('time-stamp');
+            const mountainContainer = document.getElementById('mountain-container');
+            const coreBonusValue = document.getElementById('core-bonus-value');
+            const coreBonusSub = document.getElementById('core-bonus-sub');
+            
+            if (clockBadge) clockBadge.className = 'clock-status-badge';
+            if (timeDisplayContainer) timeDisplayContainer.classList.remove('is-limit-break');
+            if (digitalTimeContainer) digitalTimeContainer.classList.remove('is-cleared', 'is-limit');
+            if (mountainContainer) mountainContainer.classList.remove('is-limit-break');
+            
+            if (todayPercent >= 100) {
+                if (isLimitDeclared) {
+                    if (timeDisplayContainer) timeDisplayContainer.classList.add('is-limit-break');
+                    if (digitalTimeContainer) digitalTimeContainer.classList.add('is-limit'); 
+                    if (timeStamp) timeStamp.innerText = "OVER LIMIT";
+                    if (mountainContainer) mountainContainer.classList.add('is-limit-break');
+                    
+                    const overAmount = todayCompleted - todayTarget;
+                    const currentMode = document.getElementById('unit-mode-select').value;
+                    let unitStr = currentMode === 'custom' ? (localStorage.getItem(STORAGE_KEY_CUSTOM_UNIT) || "タスク") : (unitLabels[currentMode]?.name || "");
+                    
+                    if (coreBonusValue) coreBonusValue.innerText = `+${overAmount}`;
+                    if (coreBonusSub) coreBonusSub.innerText = `${unitStr} ボーナス!`;
+                    
+                } else {
+                    if (clockBadge) { clockBadge.innerText = "COMPLETE!"; clockBadge.classList.add('complete'); }
+                    if (digitalTimeContainer) digitalTimeContainer.classList.add('is-cleared'); 
+                    if (timeStamp) timeStamp.innerText = "CLEARED!";
+                }
+            }
+            
+            const totalMinutes = 9 * 60;
+            const currentMinutes = (visualTodayPercent / 100) * totalMinutes;
+            let h = Math.floor(currentMinutes / 60) + 9;
+            let m = Math.floor(currentMinutes % 60);
+            if (visualTodayPercent === 100) { h = 18; m = 0; }
+            if (sunTime) sunTime.innerText = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+            
+            const hourHand = document.getElementById('mission-hour-hand');
+            const minuteHand = document.getElementById('mission-minute-hand');
+            if (hourHand) hourHand.style.transform = `rotate(${(9 * 30) + (currentMinutes / 60) * 30}deg)`;
+            if (minuteHand) minuteHand.style.transform = `rotate(${currentMinutes * 6}deg)`;
+
+            const skyBg = document.getElementById('sky-bg');
+            const stars = document.getElementById('stars');
+            if (visualTodayPercent === 100) {
+                if (skyBg) skyBg.style.background = "linear-gradient(to bottom, #0f172a, #1e293b)"; 
+                if (sunIcon) sunIcon.innerText = "🌕";
+                if (stars) stars.style.opacity = 1; 
+                if (sunMoon) {
+                    sunMoon.style.left = '50%'; sunMoon.style.bottom = '70%'; sunMoon.classList.add('is-moon');
+                }
+            } else {
+                if (sunMoon) sunMoon.classList.remove('is-moon');
+                if (skyBg) {
+                    skyBg.style.background = visualTodayPercent >= 80 ? "linear-gradient(to bottom, #4c1d95, #be123c)" : 
+                                             visualTodayPercent >= 20 ? "linear-gradient(to bottom, #38bdf8, #0ea5e9)" : 
+                                             visualTodayPercent > 0 ? "linear-gradient(to bottom, #f59e0b, #fb7185)" : 
+                                             "linear-gradient(to bottom, #1e293b, #334155)";
+                }
+                if (stars) stars.style.opacity = 0; 
+                if (sunIcon) sunIcon.innerText = "☀️";
+                if (sunMoon) {
+                    sunMoon.style.left = `${visualTodayPercent}%`; 
+                    sunMoon.style.bottom = `${80 - Math.pow(visualTodayPercent - 50, 2) * (40 / 2500)}%`;
+                }
+            }
+
+            let climberIconStr = "🧍";
+            const btnFinishTodayEl = document.getElementById('btn-finish-today');
+
+            if (todayPercent >= 100 && !isLimitDeclared) {
+                if (percent < 100) climberIconStr = "⛺";
+                if (btnDeclareLimit) btnDeclareLimit.classList.add('show');
+                if (btnAddToday) btnAddToday.classList.add('hidden'); 
+                if (btnFinishTodayEl) btnFinishTodayEl.classList.add('ready-to-finish');
+            } else {
+                if (btnDeclareLimit) btnDeclareLimit.classList.remove('show');
+                if (btnAddToday) btnAddToday.classList.remove('hidden'); 
+                if (btnFinishTodayEl) btnFinishTodayEl.classList.remove('ready-to-finish');
+                if (todayPercent >= 100 && isLimitDeclared) {
+                    if (btnAddToday) {
+                        btnAddToday.innerText = todayPercent === 100 ? "🔥 完了報告 +1" : "🔥 更に突破 +1";
+                        btnAddToday.className = "btn-add-today limit-active";
+                    }
+                } else {
+                    if (btnAddToday) {
+                        btnAddToday.innerText = "+1";
+                        btnAddToday.className = "btn-add-today normal";
+                    }
+                }
+            }
+            
+            const climberIcon = document.getElementById('climber-icon');
+            if (climberIcon) climberIcon.innerText = climberIconStr;
+
+            let msg = todayPercent === 0 ? "【今日】 新しい一日の始まりですね。ご自身のペースで進めていきましょう！" : 
+                      todayPercent < 50 ? "【今日】 良いスタートが切れています！この調子で進んでいきましょう☀️" : 
+                      todayPercent < 80 ? "【今日】 今日の折り返し地点を通過しました。着実に前に進んでいますね！" : 
+                      todayPercent < 100 ? "【今日】 目標達成まであと少しです。最後まで応援しています！" : 
+                      !isLimitDeclared ? "【今日】 目標達成おめでとうございます！ゆっくり休むか、さらに挑戦するか選べます⛺🌙" : 
+                      todayPercent === 100 ? "【限界突破】 素晴らしい決意です！さらなる高みへ一緒に進みましょう🔥" : 
+                      "【限界突破】 限界を超えた努力は必ず大きな力になります。最高の成果です🔥";
+            
+            const msgEl = document.getElementById('mountain-message');
+            if(msgEl && msgEl.innerText !== msg) { 
+                msgEl.innerText = msg; msgEl.classList.add('pop'); 
+                if (todayPercent >= 100 && isLimitDeclared) msgEl.classList.add('limit-break'); 
+                else msgEl.classList.remove('limit-break'); 
+                setTimeout(() => msgEl.classList.remove('pop'), 300); 
+            }
+
+            let overallMsg = percent === 0 ? "新しい冒険の始まりですね。まずは最初の一歩を楽しみましょう！" : 
+                             percent < 30 ? "基礎を固める素晴らしい時期です。一歩ずつ確実に前進しています✨" : 
+                             percent < 60 ? "順調に中盤戦へ突入しましたね！日々の積み重ねが力になっています。" : 
+                             percent < 90 ? "いよいよ頂が見えてきました。これまでの努力は決して裏切りません！" : 
+                             percent < 100 ? "目標達成はもう目の前です！ここまでの素晴らしい道のりに拍手を👏" : 
+                             "見事な登頂達成です！この景色は、あなた自身の継続が作り出した最高の成果です👑";
+                             
+            const overallMsgEl = document.getElementById('overall-message');
+            if (overallMsgEl) overallMsgEl.innerText = `【全体】 ${overallMsg}`;
+
+            if (climber) {
+                if (percent === 100) climber.className = 'climber reached-top';
+                else if (todayPercent >= 100 && !isLimitDeclared) climber.className = 'climber is-tent';
+                else if (percent >= 75) climber.className = 'climber is-rocket';
+                else if (percent > 0) climber.className = 'climber is-climbing';
+                else climber.className = 'climber';
+            }
+            
+            updateAvatar();
+            checkAchievements(percent, completed, studyLogs);
+        }
+
+        // --- Timers & Audio ---
+        let totalTimeSec = 25*60, timeLeftSec = 25*60, isTimerRunning = false, playlist = [], currentPlaylistIndex = 0, currentTaskIsInterval = false; 
+        let expectedEndTime = 0, lastLoggedMinute = 0;
+        let timerWorker = null, audioCtx = null, silentOscNode = null;
+        
+        function initAudio() { 
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); 
+            if (audioCtx.state === 'suspended') audioCtx.resume(); 
+        }
+        
+        function startSilentAudio() { 
+            initAudio(); 
+            if(!silentOscNode) { 
+                silentOscNode = audioCtx.createOscillator(); 
+                const gain = audioCtx.createGain(); 
+                gain.gain.value = 0; 
+                silentOscNode.connect(gain); 
+                gain.connect(audioCtx.destination); 
+                silentOscNode.start(); 
+            } 
+        }
+        
+        function stopSilentAudio() { 
+            if(silentOscNode) { 
+                try { 
+                    silentOscNode.stop(); 
+                    silentOscNode.disconnect(); 
+                } catch(e){} 
+                silentOscNode = null; 
+            } 
+        }
+        
+        function initTimerWorker() { 
+            if(timerWorker) return; 
+            const workerCode = `
+                let interval; 
+                self.onmessage = function(e) { 
+                    if(e.data === 'start') { 
+                        interval = setInterval(() => self.postMessage('tick'), 500); 
+                    } else if(e.data === 'stop') { 
+                        clearInterval(interval); 
+                    } 
+                };
+            `; 
+            timerWorker = new Worker(URL.createObjectURL(new Blob([workerCode], {type: 'application/javascript'}))); 
+            timerWorker.onmessage = function(e) { 
+                if(e.data === 'tick' && isTimerRunning) checkTimer(); 
+            }; 
+        }
+
+        function updateTimerUI() { 
+            const timeEl = document.getElementById('timer-time');
+            const progEl = document.getElementById('timer-progress');
+            if (timeEl) timeEl.innerText = `${Math.floor(timeLeftSec/60).toString().padStart(2,'0')}:${(timeLeftSec%60).toString().padStart(2,'0')}`; 
+            if (progEl) progEl.style.strokeDashoffset = totalTimeSec > 0 ? 283 - ((timeLeftSec / totalTimeSec) * 283) : 0; 
+        }
+
+        function triggerFlash(elementId) {
+            const input = document.getElementById(elementId);
+            if (!input) return;
+            const el = input.parentElement;
+            el.classList.remove('flash-success'); 
+            void el.offsetWidth; 
+            el.classList.add('flash-success');
+        }
+        
+        function playBeepSound() { 
+            initAudio();
+            try { 
+                const vol = (document.getElementById('sound-volume')?.value || 50) / 100;
+                const type = document.getElementById('sound-select').value;
+                const beep = (f, s, d, t='sine') => { 
+                    const o = audioCtx.createOscillator(), g = audioCtx.createGain(); 
+                    o.connect(g); 
+                    g.connect(audioCtx.destination); 
+                    o.type = t; 
+                    o.frequency.setValueAtTime(f, audioCtx.currentTime+s); 
+                    g.gain.setValueAtTime(0, audioCtx.currentTime+s); 
+                    g.gain.linearRampToValueAtTime(t==='square'?vol*0.4:vol, audioCtx.currentTime+s+0.05); 
+                    g.gain.linearRampToValueAtTime(0, audioCtx.currentTime+s+d); 
+                    o.start(audioCtx.currentTime+s); 
+                    o.stop(audioCtx.currentTime+s+d); 
+                };
+                if(type==='classic'){ 
+                    beep(880, 0, 0.1); 
+                    beep(880, 0.2, 0.1);
+                    beep(880, 0.8, 0.1); 
+                    beep(880, 1.0, 0.1);
+                } else if(type==='chime'){ 
+                    beep(659.25,0,0.4); beep(523.25,0.5,0.6); 
+                } else if(type==='levelup'){ 
+                    beep(523.25,0,0.1,'square'); beep(659.25,0.1,0.1,'square'); beep(783.99,0.2,0.1,'square'); beep(1046.50,0.3,0.3,'square'); 
+                } 
+            } catch(e) {} 
+        }
+        
+        function triggerCoinDrop() {
+            const b = document.getElementById('value-good');
+            if (b) { 
+                b.classList.remove('coin-drop-anim'); 
+                void b.offsetWidth; 
+                b.classList.add('coin-drop-anim'); 
+            }
+        }
+        
+        function checkTimer() {
+            timeLeftSec = Math.max(0, Math.round((expectedEndTime - Date.now()) / 1000));
+            updateTimerUI();
+            
+            if (!currentTaskIsInterval) {
+                const elapsedMin = Math.floor((totalTimeSec - timeLeftSec) / 60);
+                if (elapsedMin > lastLoggedMinute) {
+                    logStudyTime(elapsedMin - lastLoggedMinute);
+                    lastLoggedMinute = elapsedMin;
+                    triggerCoinDrop();
+                }
+            }
+            
+            if(timeLeftSec <= 0) {
+                isTimerRunning = false; 
+                timerWorker.postMessage('stop'); 
+                stopSilentAudio();
+                
+                const playBtn = document.getElementById('timer-play');
+                const pauseBtn = document.getElementById('timer-pause');
+                if (playBtn) playBtn.style.display='inline-flex'; 
+                if (pauseBtn) pauseBtn.style.display='none';
+                
+                playBeepSound();
+                
+                if(playlist.length > 0) {
+                    currentPlaylistIndex++;
+                    if(currentPlaylistIndex < playlist.length) { 
+                        setTimerState(playlist[currentPlaylistIndex].time, playlist[currentPlaylistIndex].mode, playlist[currentPlaylistIndex].isInterval); 
+                        setTimeout(startTimer, 1500); 
+                    } else { 
+                        document.getElementById('timer-mode').innerText = "プレイリスト完了！"; 
+                        playlist = []; 
+                    }
+                } else { 
+                    document.getElementById('timer-mode').innerText = "時間です！"; 
+                }
+            }
+        }
+
+        function startTimer() { 
+            if(isTimerRunning || timeLeftSec<=0) return; 
+            initTimerWorker(); 
+            startSilentAudio(); 
+            isTimerRunning = true; 
+            document.getElementById('timer-play').style.display='none'; 
+            document.getElementById('timer-pause').style.display='inline-flex'; 
+            expectedEndTime = Date.now() + (timeLeftSec * 1000); 
+            timerWorker.postMessage('start'); 
+        }
+        
+        function pauseTimer() { 
+            isTimerRunning=false; 
+            if(timerWorker) timerWorker.postMessage('stop'); 
+            stopSilentAudio(); 
+            document.getElementById('timer-play').style.display='inline-flex'; 
+            document.getElementById('timer-pause').style.display='none'; 
+        }
+        
+        function resetTimer() { 
+            pauseTimer(); 
+            handlePreset(); 
+        }
+        
+        function setTimerState(seconds, modeName, isInterval=false) { 
+            pauseTimer(); 
+            totalTimeSec=seconds; 
+            timeLeftSec=seconds; 
+            document.getElementById('timer-mode').innerText=modeName; 
+            currentTaskIsInterval = isInterval; 
+            lastLoggedMinute = 0; 
+            
+            if (document.getElementById('timer-progress')) { 
+                isInterval ? document.getElementById('timer-progress').classList.add('interval') : document.getElementById('timer-progress').classList.remove('interval'); 
+            } 
+            updateTimerUI(); 
+        }
+
+        // --- Event Listeners Binding ---
+        document.getElementById('timer-play').addEventListener('click', startTimer); 
+        document.getElementById('timer-pause').addEventListener('click', pauseTimer); 
+        document.getElementById('timer-reset').addEventListener('click', resetTimer); 
+        document.getElementById('btn-test-sound').addEventListener('click', playBeepSound); 
+        
+        totalInput.addEventListener('input', updateUI); 
+        completedInput.addEventListener('input', updateUI); 
+        todayTargetInput.addEventListener('input', updateUI); 
+        todayCompletedInput.addEventListener('input', updateUI);
+        
+        btnAddToday.addEventListener('click', () => { 
+            todayCompletedInput.value = (parseInt(todayCompletedInput.value) || 0) + 1; 
+            completedInput.value = (parseInt(completedInput.value) || 0) + 1; 
+            updateUI(); 
+            triggerFlash('completed-units'); 
+            fireConfetti(); 
+        });
+        
+        if (btnToggleRange) {
+            btnToggleRange.addEventListener('click', () => { 
+                isRangeMode = !isRangeMode; 
+                normalInputMode.style.display = isRangeMode ? 'none' : 'flex'; 
+                rangeInputMode.classList.toggle('active', isRangeMode); 
+                btnToggleRange.style.background = isRangeMode ? 'var(--accent)' : 'transparent'; 
+                btnToggleRange.style.color = isRangeMode ? '#000' : 'var(--accent)'; 
+            });
+        }
+        
+        btnApplyRange.addEventListener('click', () => { 
+            const s = parseInt(rangeStartInput.value), e = parseInt(rangeEndInput.value); 
+            if (!isNaN(s) && !isNaN(e) && e >= s) { 
+                const d = e - s; 
+                todayCompletedInput.value = (parseInt(todayCompletedInput.value) || 0) + d; 
+                completedInput.value = (parseInt(completedInput.value) || 0) + d; 
+                rangeStartInput.value = e; 
+                rangeEndInput.value = e; 
+                updateUI(); 
+                triggerFlash('completed-units'); 
+                fireConfetti(); 
+                if(btnToggleRange) btnToggleRange.click(); 
+            } else { 
+                showCustomAlert("終了値は開始値と同じか、大きい数字を入力してください。"); 
+            } 
+        });
+        
+        btnDeclareLimit.addEventListener('click', () => { 
+            localStorage.setItem(STORAGE_KEY_LIMIT_DECLARED, 'true'); 
+            updateUI(); 
+        });
+        
+        btnFinishToday.addEventListener('click', () => { 
+            showCustomConfirm('本日の学習を終了し、今日の目標とクリア数をリセットしますか？\n（※全体のクリア済や学習時間は保持されます）', () => { 
+                todayTargetInput.value = ''; 
+                todayCompletedInput.value = ''; 
+                localStorage.setItem(STORAGE_KEY_LIMIT_DECLARED, 'false'); 
+                updateUI(); 
+                rangeStartInput.value = ''; 
+                rangeEndInput.value = ''; 
+                document.getElementById('good-job-overlay').classList.add('active'); 
+                confetti({ particleCount: 150, spread: 120, origin: { y: 0.5 }, colors: ['#fde047', '#bae6fd', '#c084fc', '#ffffff'], zIndex: 2500 }); 
+            }); 
+        });
+        
+        document.getElementById('btn-close-good-job').addEventListener('click', () => { 
+            document.getElementById('good-job-overlay').classList.remove('active'); 
+        });
+        
+        document.getElementById('reset-btn').addEventListener('click', () => { 
+            showCustomConfirm('全てリセットしますか？', () => { 
+                totalInput.value=''; 
+                completedInput.value=''; 
+                todayTargetInput.value=''; 
+                todayCompletedInput.value=''; 
+                
+                localStorage.removeItem(STORAGE_KEY_LOGS); 
+                localStorage.removeItem(STORAGE_KEY_TASK_LOGS); 
+                localStorage.removeItem(STORAGE_KEY_ACHIEVEMENTS); 
+                localStorage.removeItem(STORAGE_KEY_RAM_STATE); 
+                localStorage.removeItem(STORAGE_KEY_BACKUP); 
+                localStorage.removeItem(STORAGE_KEY_TODAY_TARGET); 
+                localStorage.removeItem(STORAGE_KEY_TODAY_COMPLETED); 
+                localStorage.setItem(STORAGE_KEY_LIMIT_DECLARED, 'false'); 
+                
+                location.reload(); 
+            }); 
+        });
+        
+        let myPresets = JSON.parse(localStorage.getItem(STORAGE_KEY_PRESETS) || '[]');
+        
+        function renderMyPresets() { 
+            const g = document.getElementById('my-presets-group'); 
+            g.innerHTML=''; 
+            myPresets.forEach((p,i) => { 
+                const o=document.createElement('option'); 
+                o.value=`custom-${i}`; 
+                o.textContent=`⭐ ${p.name} (${p.work}分${p.interval>0?`+${p.interval}秒`:''})`; 
+                g.appendChild(o); 
+            }); 
+        }
+        
+        function handlePreset() { 
+            const s = document.getElementById('timer-preset-select'); 
+            const v=s.value; 
+            document.getElementById('custom-form-area').style.display='none'; 
+            playlist=[]; 
+            document.getElementById('btn-delete-preset').style.display = v.startsWith('custom-') ? 'block' : 'none'; 
+            
+            if(v==='pomodoro'){ 
+                playlist=[{time:25*60,mode:"🍅 集中",isInterval:false},{time:10,mode:"🔄 準備",isInterval:true},{time:5*60,mode:"☕ 休憩",isInterval:false}]; 
+                currentPlaylistIndex=0; 
+                setTimerState(playlist[0].time, playlist[0].mode, playlist[0].isInterval); 
+            } else if(v==='single-25'){ 
+                setTimerState(25*60, "⏱️ 25分集中", false); 
+            } else if(v==='single-5'){ 
+                setTimerState(5*60, "☕ 5分休憩", false); 
+            } else if(v==='create_new'){ 
+                document.getElementById('custom-form-area').style.display='flex'; 
+            } else if(v.startsWith('custom-')){ 
+                const p=myPresets[parseInt(v.split('-')[1])]; 
+                if(p.interval>0){ 
+                    playlist=[{time:p.work*60,mode:`⏱️ ${p.name}: 集中`,isInterval:false},{time:p.interval,mode:"🔄 準備",isInterval:true}]; 
+                    currentPlaylistIndex=0; 
+                    setTimerState(playlist[0].time, playlist[0].mode, playlist[0].isInterval); 
+                } else { 
+                    setTimerState(p.work*60, `⏱️ ${p.name}`, false); 
+                } 
+            } 
+        }
+        
+        document.getElementById('timer-preset-select').addEventListener('change', handlePreset);
+        
+        document.getElementById('btn-custom-save').addEventListener('click', () => { 
+            const n=document.getElementById('custom-name').value||"マイタイマー", w=parseInt(document.getElementById('custom-work').value)||25, i=parseInt(document.getElementById('custom-interval').value)||0; 
+            myPresets.push({name:n,work:w,interval:i}); 
+            localStorage.setItem(STORAGE_KEY_PRESETS,JSON.stringify(myPresets)); 
+            renderMyPresets(); 
+            document.getElementById('timer-preset-select').value=`custom-${myPresets.length-1}`; 
+            handlePreset(); 
+        });
+        
+        document.getElementById('btn-delete-preset').addEventListener('click', () => { 
+            showCustomConfirm('削除しますか？', () => { 
+                myPresets.splice(parseInt(document.getElementById('timer-preset-select').value.split('-')[1]),1); 
+                localStorage.setItem(STORAGE_KEY_PRESETS,JSON.stringify(myPresets)); 
+                renderMyPresets(); 
+                document.getElementById('timer-preset-select').value='pomodoro'; 
+                handlePreset(); 
+            }); 
+        });
+        
+        function fireConfetti() { 
+            confetti({origin:{y:0.7},zIndex:1000, particleCount:200, spread:100}); 
+        }
+        
+        // --- Initialize ---
+        function initAll() {
+            document.getElementById('app-version').innerText = "v4.9.1 - System Clean & Fix Update"; 
+            
+            const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || 'space'; 
+            if (themeSelect) { themeSelect.value = savedTheme; applyTheme(savedTheme); }
+            
+            renderCurrentState(); 
+            renderMyPresets(); 
+            handlePreset();
+            
+            let savedUnitMode = localStorage.getItem(STORAGE_KEY_UNIT_MODE) || 'page';
+            if (savedUnitMode === 'unit') savedUnitMode = 'section';
+            applyUnitMode(savedUnitMode);
+            
+            const savedTotal = localStorage.getItem(STORAGE_KEY_TOTAL), 
+                  savedCompleted = localStorage.getItem(STORAGE_KEY_COMPLETED), 
+                  savedTodayTarget = localStorage.getItem(STORAGE_KEY_TODAY_TARGET);
+            
+            let savedTodayCompleted = localStorage.getItem(STORAGE_KEY_TODAY_COMPLETED);
+            if (localStorage.getItem(STORAGE_KEY_LAST_DATE) !== getLocalDateString()) savedTodayCompleted = 0;
+            
+            if(savedTotal) totalInput.value = savedTotal; 
+            if(savedCompleted) completedInput.value = savedCompleted; 
+            if(savedTodayTarget) todayTargetInput.value = savedTodayTarget; 
+            if(savedTodayCompleted !== null) todayCompletedInput.value = savedTodayCompleted;
+            
+            renderAchievements(); 
+            initChart(); 
+            updateUI(); 
+            updateClock(); 
+            startAutoQuote();
+        }
+        
+        initAll();
+    </script>
+</body>
+</html>
