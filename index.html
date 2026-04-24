@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>学習セッション - 冒険の記録</title>
+    <title>学習セッション v4.9.2 - 冒険の記録</title>
     <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Rowdies:wght@400;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -778,7 +778,7 @@
         .btn-close { background: transparent; border: none; color: var(--text-light); font-size: 1.5rem; cursor: pointer; }
         
         .sync-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        @media (max-width: 600px) { .sync-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 767px) { .sync-grid { grid-template-columns: 1fr; } }
         
         .sync-section { background: var(--input-bg); padding: 15px; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; }
         .sync-section h3 { margin: 0; font-size: 1rem; color: var(--accent); }
@@ -806,6 +806,26 @@
         .version-display {
             position: fixed; bottom: 10px; right: 15px; font-family: monospace; font-size: 0.75rem;
             color: var(--text-light); opacity: 0.4; z-index: 1000; pointer-events: none; text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        /* 🔥 モバイル最適化（768px未満）レスポンシブ対応 */
+        @media (max-width: 767px) {
+            body { padding: 10px; }
+            .panel { padding: 1rem; }
+            
+            .split-avatar-container { flex-direction: column; }
+            .vs-divider { transform: rotate(90deg); margin: 10px 0; justify-content: center; }
+            .avatar-area { width: 100%; box-sizing: border-box; }
+            
+            .time-block { flex: none; width: 100%; box-sizing: border-box; }
+            
+            .percentage-display { width: 90px; height: 90px; }
+            .percentage-display .num { font-size: 2rem; }
+            
+            .timer-display-container { width: 120px; height: 120px; }
+            .timer-time { font-size: 2rem; }
+            
+            .progress-card { flex-direction: column; align-items: center; text-align: center; }
         }
     </style>
 </head>
@@ -2392,7 +2412,7 @@
         
         // --- Initialize ---
         function initAll() {
-            document.getElementById('app-version').innerText = "v4.9.1 - System Clean & Fix Update"; 
+            document.getElementById('app-version').innerText = "v4.9.2 - System Clean & Fix Update"; 
             
             const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || 'space'; 
             if (themeSelect) { themeSelect.value = savedTheme; applyTheme(savedTheme); }
